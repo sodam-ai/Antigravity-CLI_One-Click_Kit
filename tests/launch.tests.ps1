@@ -51,23 +51,23 @@ It 'new conversation in a folder with special characters keeps that folder' {
     Assert-Equal '' @(Get-LaunchCalls $c)[0]
 }
 It 'continue and resume-by-id pass exact arguments' {
-    $c = New-LaunchContext -Answers '1', 'y', '2'
+    $c = New-LaunchContext -Answers '1', '2'
     Assert-Equal 'started' (Invoke-KitStart -Ctx $c)
     Assert-Equal '--continue' @(Get-LaunchCalls $c)[0]
     Assert-Equal (Join-Path $c.Documents 'AntigravityWork') (Get-LastCwd $c)
-    $c = New-LaunchContext -Answers '1', 'y', '3', 'abc-123_X'
+    $c = New-LaunchContext -Answers '1', '3', 'abc-123_X'
     Assert-Equal 'started' (Invoke-KitStart -Ctx $c)
     Assert-Equal '--resume|abc-123_X' @(Get-LaunchCalls $c)[0]
 }
 It 'bad conversation ids never reach agy' {
     foreach ($id in '-x', 'a b', '', 'a;b', '--dangerously-skip-permissions') {
-        $c = New-LaunchContext -Answers '1', 'y', '3', $id
+        $c = New-LaunchContext -Answers '1', '3', $id
         Assert-Equal 'cancelled' (Invoke-KitStart -Ctx $c) $id
         Assert-Equal 0 (Get-LaunchCalls $c).Count $id
     }
 }
-It 'declining to create the default folder creates nothing' {
-    $c = New-LaunchContext -Answers '1', 'n'
+It 'cancelling the folder list creates nothing' {
+    $c = New-LaunchContext -Answers '0'
     Assert-Equal 'cancelled' (Invoke-KitStart -Ctx $c)
     Assert-True (-not [IO.Directory]::Exists((Join-Path $c.Documents 'AntigravityWork')))
     Assert-Equal 0 (Get-LaunchCalls $c).Count
@@ -166,14 +166,8 @@ It 'quick continue passes --continue' {
     Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c -Continue)
     Assert-Equal '--continue' @(Get-LaunchCalls $c)[0]
 }
-It 'first quick start creates the default folder only after Y' {
-    foreach ($a in @(@(''), @(), @('n'))) {
-        $c = New-LaunchContext -Answers $a
-        Assert-Equal 'cancelled' (Invoke-KitQuickStart -Ctx $c)
-        Assert-True (-not [IO.Directory]::Exists((Join-Path $c.Documents 'AntigravityWork')))
-        Assert-Equal 0 (Get-LaunchCalls $c).Count
-    }
-    $c = New-LaunchContext -Answers 'y'
+It 'first quick start creates the default folder without a question' {
+    $c = New-LaunchContext
     Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
     Assert-Equal (Join-Path $c.Documents 'AntigravityWork') (Get-LastCwd $c)
 }
@@ -196,7 +190,7 @@ It 'quick start skips a deleted or forbidden recent folder' {
     [IO.Directory]::Delete($gone)
     Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
     Assert-Equal $old (Get-LastCwd $c)
-    $c = New-LaunchContext -Answers 'y'
+    $c = New-LaunchContext
     Add-RecentFolder -Ctx $c -Path $env:SystemRoot
     Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
     Assert-Equal (Join-Path $c.Documents 'AntigravityWork') (Get-LastCwd $c)

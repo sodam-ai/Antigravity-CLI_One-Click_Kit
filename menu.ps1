@@ -384,6 +384,7 @@ function Invoke-KitInstall {
     Write-KitLine '바뀌는 것: 내 사용자 폴더에 프로그램이 설치됩니다.'
     Write-KitLine '설치 과정에서 PATH(명령 찾기 목록)와 터미널 시작 설정이 바뀔 수 있습니다.'
     Write-KitLine '이용 약관: https://antigravity.google/terms/'
+    Write-KitLine '설치가 끝날 때까지 창을 닫거나 Ctrl+C 를 누르지 마세요.' 'Yellow'
     if (-not (Confirm-YesNo $Ctx '설치할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Write-KitLine '이제 공식 설치 프로그램의 영어 메시지가 나옵니다. 끝나면 결과를 한글로 알려 드립니다.' 'Cyan'
     $code = $null
@@ -464,6 +465,19 @@ function Get-FolderRisk {
 
 function Get-DefaultWorkDir($Ctx) { [IO.Path]::Combine($Ctx.Documents, 'AntigravityWork') }
 
+# The kit's own empty work folder is made without asking: the question confused people
+# who thought they were installing. Broad or important folders are still confirmed.
+function New-DefaultWorkDir {
+    param($Ctx, [string]$Path)
+    try { [void][IO.Directory]::CreateDirectory($Path) }
+    catch {
+        Show-Problem -Cause "작업 폴더를 만들지 못했습니다: $(Format-ShortPath -Ctx $Ctx -Path $Path)" -Fix '같은 이름의 파일이 있는지 확인하거나 [3] 폴더 바꿔 시작을 쓰세요.' -NextKey '3'
+        return $false
+    }
+    Write-KitLine "작업 폴더를 만들었습니다: $(Format-ShortPath -Ctx $Ctx -Path $Path) (AI 는 여기서 일합니다)" 'Cyan'
+    $true
+}
+
 function Get-RecentFolders {
     param($Ctx)
     $file = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'recent.txt')
@@ -498,10 +512,7 @@ function Select-StartFolder {
     }
     if ($null -eq $key -or $key -eq '0') { return $null }
     if ($key -eq '1') {
-        if (-not [IO.Directory]::Exists($default)) {
-            if (-not (Confirm-YesNo $Ctx "폴더를 새로 만들까요? $(Format-ShortPath -Ctx $Ctx -Path $default)")) { return $null }
-            [void][IO.Directory]::CreateDirectory($default)
-        }
+        if (-not [IO.Directory]::Exists($default) -and -not (New-DefaultWorkDir -Ctx $Ctx -Path $default)) { return $null }
         $path = $default
     } elseif ($key -eq 'P') {
         $path = "$(Read-Text $Ctx '폴더 경로를 붙여 넣고 Enter:')".Trim().Trim('"')
@@ -600,10 +611,7 @@ function Invoke-KitQuickStart {
     $state = Get-LaunchableState $Ctx
     if (-not $state) { return 'blocked' }
     $start = Get-StartFolder -Ctx $Ctx
-    if (-not $start.Exists) {
-        if (-not (Confirm-YesNo $Ctx "작업 폴더를 새로 만들까요? $(Format-ShortPath -Ctx $Ctx -Path $start.Path)")) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-        [void][IO.Directory]::CreateDirectory($start.Path)
-    }
+    if (-not $start.Exists -and -not (New-DefaultWorkDir -Ctx $Ctx -Path $start.Path)) { return 'blocked' }
     $folder = Confirm-StartFolder -Ctx $Ctx -Path $start.Path
     if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     $arguments = @()
@@ -1046,12 +1054,24 @@ function New-PlanItem {
     [pscustomobject]@{ Id = $Id; Path = $Path; Type = $Type; Exists = $exists }
 }
 
+# An update can leave the previous program as agy.exe.<digits>.old. Only that exact shape, files only.
+function Get-OldProgramFiles {
+    param($Ctx)
+    $bin = Get-AgyBinDir $Ctx
+    try {
+        if (-not [IO.Directory]::Exists($bin)) { return @() }
+        @([IO.Directory]::GetFiles($bin) | Where-Object { [IO.Path]::GetFileName($_) -match '^agy\.exe\.[0-9]+\.old$' } | Sort-Object)
+    } catch { @() }
+}
+
 # The only list of things this kit may ever delete. Every path comes from the context roots.
 function Get-UninstallPlan {
     param($Ctx, [int]$Stage)
     $L = $Ctx.LocalAppData
-    $plan = @(
-        (New-PlanItem 'agyexe' ([IO.Path]::Combine($L, 'agy\bin\agy.exe')) 'file'),
+    $plan = @((New-PlanItem 'agyexe' ([IO.Path]::Combine($L, 'agy\bin\agy.exe')) 'file'))
+    # Old program copies must go before the folders that hold them.
+    foreach ($old in Get-OldProgramFiles -Ctx $Ctx) { $plan += New-PlanItem 'oldexe' $old 'file' }
+    $plan += @(
         (New-PlanItem 'bin' ([IO.Path]::Combine($L, 'agy\bin')) 'emptydir'),
         (New-PlanItem 'agydir' ([IO.Path]::Combine($L, 'agy')) 'emptydir'),
         # The parent 'antigravity' folder is never listed: on Windows it can hold other products' data.
@@ -1061,7 +1081,8 @@ function Get-UninstallPlan {
     )
     try {
         $cur = & $Ctx.PathStore.Read
-        $plan[5].Exists = Test-PathHasDir -Value $cur.Value -Dir (Get-AgyBinDir $Ctx) -Ctx $Ctx
+        $pathItem = @($plan | Where-Object { $_.Id -eq 'path' })[0]
+        $pathItem.Exists = Test-PathHasDir -Value $cur.Value -Dir (Get-AgyBinDir $Ctx) -Ctx $Ctx
     } catch {}
     $link = Get-ShortcutPath -Ctx $Ctx
     if ($link) {
@@ -1197,7 +1218,7 @@ function Invoke-UninstallPlan {
 }
 
 $script:PlanNames = @{
-    agyexe = '프로그램 파일 agy.exe'; bin = '설치 폴더 bin (비었을 때만)'; agydir = '설치 폴더 agy (비었을 때만)'
+    agyexe = '프로그램 파일 agy.exe'; oldexe = '업데이트가 남긴 옛 프로그램 파일'; bin = '설치 폴더 bin (비었을 때만)'; agydir = '설치 폴더 agy (비었을 때만)'
     stagingexe = '설치 임시 파일'; staging = '설치 임시 폴더 (비었을 때만)'; path = '사용자 PATH 의 agy 항목'
     shortcut = '이 키트의 바탕화면 바로가기'; clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH 백업은 남김)'
 }
@@ -1221,7 +1242,7 @@ function Invoke-KitUninstall {
     if (Test-UninstallBlocked $Ctx) { return 'blocked' }
     $items = @(
         @{ Key = '1'; Label = '프로그램만 지우기 (설정·대화 기록은 남김) - 기본' },
-        @{ Key = '2'; Label = '프로그램 + CLI 전용 데이터 지우기 (되돌릴 수 없음)' },
+        @{ Key = '2'; Label = '최대한 지우기: 프로그램 + 대화 기록·설정 (되돌릴 수 없음)' },
         @{ Key = '0'; Label = '취소' }
     )
     $choice = Read-Choice -Ctx $Ctx -Items $items -DefaultKey '1' -Header { Write-Host ''; Write-KitLine '어디까지 지울까요?' 'White' }
@@ -1648,7 +1669,7 @@ function Get-MainItems {
     $manage = @(
         @{ Key = '7'; Label = '문제 진단'; Desc = '문제 찾기와 간단한 복구' },
         @{ Key = '8'; Label = '도움말'; Desc = '사용법과 쉬운 말 풀이' },
-        @{ Key = '9'; Label = '제거'; Desc = '지울 목록을 먼저 보여 줌' }
+        @{ Key = '9'; Label = '제거'; Desc = '프로그램만 / 설정까지 지우기' }
     )
     $exit = @{ Key = '0'; Label = '끝내기'; Desc = '창 닫기' }
     if ($State.Kind -eq 'missing') {
@@ -1660,7 +1681,7 @@ function Get-MainItems {
     }
     @(
         @{ Header = '[ 시작하기 ]' },
-        @{ Key = '1'; Label = '바로 시작'; Desc = '위 폴더에서 새 대화 (Enter)' },
+        @{ Key = '1'; Label = '바로 시작'; Desc = '위 폴더에서 AI 와 새 대화 (Enter)' },
         @{ Key = '2'; Label = '이어서 하기'; Desc = '마지막 대화 이어서' },
         @{ Key = '3'; Label = '폴더 바꿔 시작'; Desc = '폴더를 고른 뒤 시작' },
         @{ Header = '[ 계정 ]' },
@@ -1722,7 +1743,7 @@ function Get-MainHeaderLines {
     )
     if ($State.Kind -eq 'default' -or $State.Kind -eq 'external') {
         $start = Get-StartFolder -Ctx $Ctx
-        $note = if ($start.Exists) { '' } else { ' (처음 시작할 때 만듭니다)' }
+        $note = if ($start.Exists) { '' } else { ' (시작하면 자동 생성)' }
         $shown = Limit-DisplayText (Format-ShortPath -Ctx $Ctx -Path $start.Path) (62 - (Get-DisplayWidth $note))
         $lines += @{ Text = "시작 폴더: $shown$note"; Color = 'Cyan' }
     }

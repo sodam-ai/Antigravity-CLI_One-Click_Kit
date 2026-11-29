@@ -62,7 +62,7 @@ One screen, grouped as start / account / manage / other. The top shows the state
 | A | Advanced | Views, plugins, MCP servers, desktop shortcut, `[H]` raw `agy` help with Korean notes (based on 1.5.19) |
 | 0 | Exit | Close the window |
 
-- Quick start uses the most recent folder, else `Documents\AntigravityWork` (asked once before creating it). Broad or important folders are confirmed **every time**.
+- Quick start uses the most recent folder, else `Documents\AntigravityWork` (created without asking, with a one-line notice). This is where the AI works; installing does not need it. Broad or important folders are confirmed **every time**.
 - The `agy` screen is in English. The kit does not translate it; it shows a short Korean note just before opening it and waits only the first time.
 - The kit never asks for administrator rights. If you run it elevated, it recommends a normal run.
 - Esc on the first screen is meant to ask before closing, and single jamo typed in Korean input mode are meant to select the matching menu letter. If a letter key does not respond, switch the input mode or use the arrow keys.
@@ -75,6 +75,7 @@ One screen, grouped as start / account / manage / other. The top shows the state
 | Target | Stage 1: program only (default) | Stage 2: program + CLI data |
 |---|---|---|
 | `agy.exe` under `%LOCALAPPDATA%\agy` | delete | delete |
+| Old program copy left by an update (`agy.exe.<digits>.old`) | delete | delete |
 | Installer staging file | delete | delete |
 | The `agy\bin` entry in the user PATH | that entry only | that entry only |
 | The desktop shortcut that points at this kit | delete | delete |
@@ -118,7 +119,7 @@ One screen, grouped as start / account / manage / other. The top shows the state
 | Start from unusual or Unicode folders and a renamed `.bat` | Automated tests (one PC, Windows 11, scripted input) |
 | Network folders, other Windows display languages, other PCs | Not verified |
 | Real install | Not verified |
-| Real uninstall | Not verified |
+| Real uninstall | Checked once (2026-11-29, one PC, stage 2). An old `.old` file was left behind and has since been added to the list; **removing it has not been verified for real**. Stage 1 not verified |
 | Sign-in / sign-out / update | Not verified |
 | ARM64 and other Windows versions | Not verified |
 
