@@ -28,7 +28,8 @@ Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_
    - **Extract the ZIP first.**
 2. Keep `Antigravity-CLI_One-Click_Kit.bat` and `menu.ps1` **in the same folder.**
 3. Double-click the `.bat` file. Windows may warn about an unknown publisher. Run it only after you have checked the files and trust them.
-4. Choose **[1] install → [3] sign in → [2] start**.
+4. The first time, choose **`1` install (first setup)**. It asks in turn about install, sign-in, a desktop shortcut and starting; each step needs `Y`.
+5. After that, **Enter on the first screen (`1` quick start)** is enough.
 
 **First screen** (example on a PC where `agy` is installed; the menu is in Korean)
 
@@ -42,22 +43,27 @@ Colours and layout can differ with your terminal settings.
 
 ## Menu
 
+One screen, grouped as start / account / manage / other. The top shows the state, version and the **start folder**.
+
 | Key | Function | What it does |
 |---|---|---|
-| 1 | Install | Runs the official command `irm https://antigravity.google/cli/install.ps1 \| iex`. It may change PATH and your shell profile. Skipped if already installed. |
-| 2 | Start | Pick a folder, then new conversation, continue the last one, or open by ID |
-| 3 | Sign in | Opens `agy` for Google sign-in |
-| 4 | Sign out | You type `/logout`, then `/exit`, inside `agy`. The kit cannot confirm the result. With an API key, `/logout` has no effect. |
-| 5 | Update | Runs `agy update`. If the version is unchanged, the kit says it cannot confirm that it is the latest. |
-| 6 | Version | Location and version |
-| 7 | Diagnose | Checks the install, PATH, other `agy` files, the update lock and server access. With your consent it repairs PATH or removes the lock. It can save a report with your user name and home path masked. |
-| 8 | Help | Usage and plain-word explanations (Korean) |
+| 1 | Quick start | New conversation in the start folder. When not installed: first setup |
+| 2 | Continue | Continue the last conversation in that folder |
+| 3 | Start in another folder | Pick a folder, then new, continue or open by ID |
+| 4 | Sign in | Opens `agy` in the kit's own empty folder (`%LOCALAPPDATA%\AgyOneClickKit\login-folder`) |
+| 5 | Sign out | Same folder; you type `/logout`, then `/exit`. The kit cannot confirm the result. With an API key `/logout` has no effect. |
+| 6 | Update | Runs `agy update`. If the version is unchanged, the kit says it cannot confirm that it is the latest. |
+| 7 | Diagnose | Location, version, PATH, other `agy`, aliases, update lock, server access; repairs with consent; masked report |
+| 8 | Help | Usage, plain words, note for the `agy` screen (Korean) |
 | 9 | Uninstall | See below |
-| A | Advanced | View models, agents, changelog, plugins, MCP servers and conversations; validate, install, uninstall, enable, disable and import plugins; add, remove, enable and disable MCP servers; `[H]` the raw English `agy` help (shown only after a warning, because it lists risky options this kit leaves out) |
+| A | Advanced | Views, plugins, MCP servers, desktop shortcut, `[H]` raw `agy` help with Korean notes (based on 1.5.19) |
+| 0 | Exit | Close the window |
 
-Esc on the first screen is meant to ask before closing, and single jamo typed in Korean input mode are meant to select the matching menu letter. Neither is verified in a real window. If a letter key does not respond, switch the input mode or use the arrow keys.
-
-An `agy` installed another way (for example winget) can be started, checked and diagnosed. Update and uninstall it with the tool that installed it.
+- Quick start uses the most recent folder, else `Documents\AntigravityWork` (asked once before creating it). Broad or important folders are confirmed **every time**.
+- The `agy` screen is in English. The kit does not translate it; it shows a short Korean note just before opening it and waits only the first time.
+- The kit never asks for administrator rights. If you run it elevated, it recommends a normal run.
+- Esc on the first screen is meant to ask before closing, and single jamo typed in Korean input mode are meant to select the matching menu letter. If a letter key does not respond, switch the input mode or use the arrow keys.
+- An `agy` installed another way (for example winget) can be started and diagnosed. Update and uninstall it with the tool that installed it.
 
 **Left out on purpose:** skipping permission prompts, remote control, microphone sharing, editor integration, sandbox mode and conversation deletion.
 
@@ -68,6 +74,7 @@ An `agy` installed another way (for example winget) can be started, checked and 
 | `agy.exe` under `%LOCALAPPDATA%\agy` | delete | delete |
 | Installer staging file | delete | delete |
 | The `agy\bin` entry in the user PATH | that entry only | that entry only |
+| The desktop shortcut that points at this kit | delete | delete |
 | `.gemini\antigravity-cli` (history, settings) | keep | **delete** |
 | This kit's records | keep | delete (PATH backups are kept) |
 | Everything else in `.gemini`, `config`, other products' data | keep | keep |
@@ -75,7 +82,7 @@ An `agy` installed another way (for example winget) can be started, checked and 
 | Shell profile changes made at install | not reverted | not reverted |
 
 - The kit lists what will be deleted and kept first. Stage 1 needs `Y`; stage 2 needs the Korean phrase **`전부삭제`** ("delete all").
-- **Uninstalling is not signing out.** Use `[4]` first if you want to sign out.
+- **Uninstalling is not signing out.** Use `[5]` first if you want to sign out.
 - In stage 2, if sign-in data was stored as a file inside the CLI data folder, it is deleted too.
 - The kit does not delete while `agy` is running and never force-closes it.
 - It does not follow junctions or symbolic links.
@@ -102,6 +109,9 @@ An `agy` installed another way (for example winget) can be started, checked and 
 | Double-click from Explorer, Korean text, arrow keys | Not verified |
 | Esc confirmation on the first screen, discarding buffered keys | Not verified (needs a real window) |
 | Menu keys in Korean input mode | Not verified (needs a real window) |
+| Quick start and continue with the real `agy` | Not verified |
+| Guided first setup | Fake environment only; not verified |
+| Desktop shortcut | Temporary folder only; not verified on a real desktop |
 | Real install | Not verified |
 | Real uninstall | Not verified |
 | Sign-in / sign-out / update | Not verified |
