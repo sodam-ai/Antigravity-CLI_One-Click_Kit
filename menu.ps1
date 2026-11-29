@@ -66,8 +66,10 @@ function New-DefaultContext {
         -TestUrl {
             param($u)
             [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-            [void](Invoke-WebRequest -Uri $u -Method Head -UseBasicParsing -TimeoutSec 10)
-            $true
+            try {
+                [void](Invoke-WebRequest -Uri $u -Method Head -UseBasicParsing -TimeoutSec 10)
+                $true
+            } catch { Resolve-UrlError $_.Exception }
         } `
         -UseKeys (-not [Console]::IsInputRedirected)
 }
@@ -554,6 +556,46 @@ function Invoke-KitLogout {
 #endregion
 
 #region Diagnose
+# True: the server answered (any HTTP status). False: it could not be reached.
+# Anything else is re-thrown so the caller shows "unknown".
+function Resolve-UrlError {
+    param($Exception)
+    if ($Exception -is [Net.WebException]) {
+        if ($Exception.Response -or "$($Exception.Status)" -eq 'ProtocolError') { return $true }
+        if (@('NameResolutionFailure', 'ConnectFailure', 'Timeout', 'SendFailure', 'ReceiveFailure', 'ProxyNameResolutionFailure') -contains "$($Exception.Status)") { return $false }
+    }
+    throw $Exception
+}
+
+# Looks for an agy alias or function in the user's PowerShell profile files. Profiles can hold
+# secrets, so only the file path and line number are returned, never the line itself.
+function Find-AgyAliases {
+    param($Ctx)
+    $patterns = @(
+        '(?i)^\s*(Set-Alias|New-Alias|sal|nal)\s+["'']?agy["'']?(\s|$)',
+        '(?i)^\s*(Set-Alias|New-Alias|sal|nal)\b.*\s-Name\s+["'']?agy["'']?(\s|$)',
+        '(?i)^\s*function\s+(global:|script:)?agy(?![\w-])'
+    )
+    $hits = @(); $unreadable = @()
+    foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
+        $dir = [IO.Path]::Combine($Ctx.Documents, $sub)
+        if (-not [IO.Directory]::Exists($dir)) { continue }
+        try { $files = [IO.Directory]::GetFiles($dir, '*.ps1') } catch { $unreadable += $dir; continue }
+        foreach ($file in $files) {
+            try {
+                if ((New-Object IO.FileInfo($file)).Length -gt 2MB) { $unreadable += $file; continue }
+                $lines = [IO.File]::ReadAllLines($file)
+            } catch { $unreadable += $file; continue }
+            for ($n = 0; $n -lt $lines.Length; $n++) {
+                foreach ($p in $patterns) {
+                    if ($lines[$n] -match $p) { $hits += [pscustomobject]@{ File = $file; Line = $n + 1 }; break }
+                }
+            }
+        }
+    }
+    @{ Hits = $hits; Unreadable = $unreadable }
+}
+
 function Test-ReparsePoint {
     param([string]$Path)
     try { ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -ne 0 }
@@ -652,11 +694,20 @@ function Get-KitDiagnosis {
     $urls = $script:InstallCommand.Split(' ')[1], 'https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/windows_amd64.json'
     $status = 'ok'; $detail = '연결됨'
     foreach ($u in $urls) {
-        try { if (-not (& $Ctx.TestUrl $u)) { $status = 'fail'; $detail = "연결 실패: $u" } }
+        try { if (-not (& $Ctx.TestUrl $u)) { $status = 'fail'; $detail = "연결 실패(인터넷 연결 문제일 수 있음): $u" } }
         catch { if ($status -eq 'ok') { $status = 'unknown'; $detail = "확인 실패: $u" } }
     }
     $fix = if ($status -eq 'ok') { '' } else { '인터넷, 프록시, 방화벽, 백신의 차단 기록을 확인하세요.' }
     $items += New-DiagItem 'server' '설치·업데이트 서버' $status $detail $fix
+
+    $alias = Find-AgyAliases -Ctx $Ctx
+    $unread = @($alias.Unreadable)
+    if (@($alias.Hits).Count) {
+        $where = (@($alias.Hits) | ForEach-Object { '{0}:{1}' -f $_.File, $_.Line }) -join ', '
+        $items += New-DiagItem 'alias' '터미널 시작 설정의 agy 별칭' 'warn' $where '명령창에서 agy 가 다른 것을 실행할 수 있습니다. 표시된 파일과 줄을 직접 확인하세요. 키트는 이 파일을 고치지 않습니다.'
+    } elseif ($unread.Count) {
+        $items += New-DiagItem 'alias' '터미널 시작 설정의 agy 별칭' 'unknown' "읽지 못한 파일: $($unread -join ', ')"
+    } else { $items += New-DiagItem 'alias' '터미널 시작 설정의 agy 별칭' 'ok' '없음 (문서 폴더의 PowerShell 설정 파일 기준)' }
 
     $items += New-DiagItem 'system' 'Windows / PowerShell' 'ok' "$([Environment]::OSVersion.Version) / $($PSVersionTable.PSVersion) / $env:PROCESSOR_ARCHITECTURE"
     $key = if ($env:GEMINI_API_KEY) { '설정돼 있음 (값은 읽어 저장하지 않음)' } else { '설정 안 됨' }

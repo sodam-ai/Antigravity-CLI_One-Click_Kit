@@ -111,3 +111,65 @@ It 'the user name is also masked as a folder name outside the home folder' {
     Assert-True $out.Contains('D:\x\myPC\b') $out
     Assert-True $out.Contains('this PC is fine') $out
 }
+
+function Add-Profile($c, [string]$Folder, [string]$Name, [string[]]$Lines) {
+    $d = Join-Path $c.Documents $Folder
+    [void][IO.Directory]::CreateDirectory($d)
+    $f = Join-Path $d $Name
+    [IO.File]::WriteAllLines($f, $Lines, (New-Object Text.UTF8Encoding($true)))
+    $f
+}
+
+It 'alias scan finds the definition forms with line numbers and ignores look-alikes' {
+    $c = New-DiagContext
+    $f = Add-Profile $c 'WindowsPowerShell' 'profile.ps1' @(
+        'Set-Alias agy C:\x.exe', '# Set-Alias agy y', 'Set-Alias agyx C:\y.exe', '$agy = 1',
+        '  new-alias -Name "agy" -Value z', 'sal agy z', 'Set-Alias -Value z -Name agy', 'function agy { }',
+        'function global:agy($a) { }', 'function agy-helper { }', 'Set-Alias ll agy')
+    $r = Find-AgyAliases -Ctx $c
+    Assert-Equal '1,5,6,7,8,9' (($r.Hits | ForEach-Object { $_.Line }) -join ',')
+    Assert-Equal $f $r.Hits[0].File
+    Assert-Equal 0 @($r.Unreadable).Count
+}
+It 'alias results never include the line content' {
+    $c = New-DiagContext
+    [void](Add-Profile $c 'PowerShell' 'Microsoft.PowerShell_profile.ps1' @('Set-Alias agy C:\SECRET-LINE-55.exe'))
+    $items = Get-KitDiagnosis -Ctx $c
+    $i = Get-Item1 $items 'alias'
+    Assert-Equal 'warn' $i.Status
+    $all = ($items | ForEach-Object { "$($_.Detail) $($_.Fix)" }) -join "`n"
+    $report = [IO.File]::ReadAllText((Save-KitReport -Ctx $c -Items $items), [Text.Encoding]::UTF8)
+    Assert-True (-not ($all + $report).Contains('SECRET-LINE-55')) 'line content leaked'
+    Assert-True $i.Detail.Contains(':1') $i.Detail
+}
+It 'a locked profile is reported as unknown and diagnosis finishes' {
+    $c = New-DiagContext
+    $f = Add-Profile $c 'WindowsPowerShell' 'profile.ps1' @('Set-Alias agy x')
+    $lock = [IO.File]::Open($f, 'Open', 'Read', 'None')
+    try {
+        $items = Get-KitDiagnosis -Ctx $c
+        Assert-Equal 'unknown' (Get-Item1 $items 'alias').Status
+        Assert-True (Get-Item1 $items 'apikey')
+    } finally { $lock.Close() }
+}
+It 'no profile folder means no alias' {
+    Assert-Equal 'ok' (Get-Item1 (Get-KitDiagnosis -Ctx (New-DiagContext)) 'alias').Status
+}
+It 'url errors: a response means reachable, connection failures mean offline, others stay unknown' {
+    Assert-Equal $true (Resolve-UrlError ([Net.WebException]::new('x', $null, [Net.WebExceptionStatus]::ProtocolError, $null)))
+    foreach ($s in 'NameResolutionFailure', 'ConnectFailure', 'Timeout', 'SendFailure', 'ReceiveFailure', 'ProxyNameResolutionFailure') {
+        Assert-Equal $false (Resolve-UrlError ([Net.WebException]::new('x', [Net.WebExceptionStatus]$s))) $s
+    }
+    foreach ($e in @([InvalidOperationException]::new('y'), [Net.WebException]::new('x', [Net.WebExceptionStatus]::TrustFailure))) {
+        $threw = $false
+        try { [void](Resolve-UrlError $e) } catch { $threw = $true }
+        Assert-True $threw "swallowed $($e.GetType().Name)"
+    }
+}
+It 'offline shows a problem, not unknown' {
+    $c = New-DiagContext
+    $c.TestUrl = { param($u) $false }
+    $i = Get-Item1 (Get-KitDiagnosis -Ctx $c) 'server'
+    Assert-Equal 'fail' $i.Status
+    Assert-True $i.Detail.Contains('인터넷')
+}
