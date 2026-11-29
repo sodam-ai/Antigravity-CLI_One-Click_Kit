@@ -526,6 +526,179 @@ function Invoke-KitLogout {
 }
 #endregion
 
+#region Diagnose
+function Test-ReparsePoint {
+    param([string]$Path)
+    try { ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -ne 0 }
+    catch [IO.FileNotFoundException] { $false }
+    catch [IO.DirectoryNotFoundException] { $false }
+}
+
+# True when Path or any folder between it and Root is a link. Also true (refuse) when Path
+# is not under Root or its attributes cannot be read.
+function Test-HasReparseAncestor {
+    param([string]$Path, [string]$Root)
+    try {
+        $stop = [IO.Path]::GetFullPath($Root).TrimEnd('\')
+        $current = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+        while ($current -and $current -ne $stop) {
+            if (Test-ReparsePoint $current) { return $true }
+            $current = [IO.Path]::GetDirectoryName($current)
+        }
+        -not $current
+    } catch { $true }
+}
+
+function Get-UpdateLockPath($Ctx) { [IO.Path]::Combine($Ctx.UserProfile, '.gemini\antigravity-cli\updater\update.lock') }
+
+function Remove-UpdateLock {
+    param($Ctx)
+    $lock = Get-UpdateLockPath $Ctx
+    if (-not [IO.File]::Exists($lock)) { return 'none' }
+    if (Test-HasReparseAncestor -Path $lock -Root $Ctx.UserProfile) {
+        Show-Problem -Cause '잠금 파일이 연결 폴더 안에 있어 건드리지 않습니다.' -Fix '직접 확인해 주세요.'
+        return 'blocked'
+    }
+    if (Test-AgyRunning -Ctx $Ctx) {
+        Show-Problem -Cause 'agy 가 실행 중입니다.' -Fix '모두 닫은 뒤 다시 시도하세요.' -NextKey '7'
+        return 'blocked'
+    }
+    Write-KitLine "업데이트 잠금 파일이 있습니다. 마지막 수정: $([IO.File]::GetLastWriteTime($lock).ToString('yyyy-MM-dd HH:mm'))"
+    Write-KitLine '얼마나 지나야 오래된 것인지는 공식 문서에 없습니다. 업데이트가 계속 막힐 때만 지우세요.'
+    if (-not (Confirm-YesNo $Ctx '잠금 파일을 삭제할까요?')) { return 'cancelled' }
+    try { [IO.File]::Delete($lock); 'removed' } catch { 'failed' }
+}
+
+function New-DiagItem {
+    param([string]$Id, [string]$Name, [string]$Status, [string]$Detail = '', [string]$Fix = '', [string]$NextKey = '')
+    [pscustomobject]@{ Id = $Id; Name = $Name; Status = $Status; Detail = $Detail; Fix = $Fix; NextKey = $NextKey }
+}
+
+function Test-FolderWritable {
+    param([string]$Dir)
+    $probe = [IO.Path]::Combine($Dir, 'agykit-write-test-' + [guid]::NewGuid().ToString('N'))
+    try { [IO.File]::WriteAllText($probe, ''); [IO.File]::Delete($probe); $true } catch { $false }
+}
+
+function Get-KitDiagnosis {
+    param($Ctx)
+    $s = Get-AgyState -Ctx $Ctx
+    $items = @()
+    switch ($s.Kind) {
+        'missing' { $items += New-DiagItem 'install' '설치' 'fail' 'agy.exe 를 찾지 못했습니다.' '[1] 설치하기를 실행하세요.' '1' }
+        'broken' { $items += New-DiagItem 'install' '설치' 'fail' "파일은 있지만 버전 확인이 실패합니다: $($s.Exe)" '[9] 의 1단계(설정·기록 유지)로 프로그램만 지운 뒤 [1] 로 다시 설치하세요. 백신이 격리했는지도 확인하세요.' '9' }
+        'external' { $items += New-DiagItem 'install' '설치' 'ok' "기본 위치가 아닌 곳에 있습니다: $($s.Exe)" }
+        default { $items += New-DiagItem 'install' '설치' 'ok' $s.Exe }
+    }
+    if ($s.Version) { $items += New-DiagItem 'version' '버전' 'ok' $s.Version }
+    else { $items += New-DiagItem 'version' '버전' 'unknown' '확인하지 못했습니다.' }
+
+    $others = @()
+    foreach ($entry in ("$($Ctx.SearchPath)" -split ';')) {
+        $dir = [Environment]::ExpandEnvironmentVariables($entry.Trim().Trim('"'))
+        if (-not $dir) { continue }
+        foreach ($name in 'agy.exe', 'agy.cmd', 'agy.bat', 'agy.ps1') {
+            try {
+                $f = [IO.Path]::Combine($dir, $name)
+                if ([IO.File]::Exists($f) -and $f -ne $s.Exe -and -not (Test-PathInside $f (Get-AgyBinDir $Ctx))) { $others += $f }
+            } catch {}
+        }
+    }
+    if ($others.Count) { $items += New-DiagItem 'others' '다른 agy' 'warn' (($others | Select-Object -Unique) -join ', ') '명령창에서 agy 를 입력하면 다른 파일이 실행될 수 있습니다. 쓰지 않는 것은 설치한 도구로 정리하세요.' }
+    else { $items += New-DiagItem 'others' '다른 agy' 'ok' '없음' }
+
+    if ($s.Kind -eq 'default' -and -not $s.PathRegistered) {
+        $items += New-DiagItem 'path' 'PATH(명령 찾기 목록)' 'warn' 'agy 폴더가 사용자 PATH 에 없습니다.' '아래에서 복구를 선택하세요.' '7'
+    } elseif ($s.PathRegistered) { $items += New-DiagItem 'path' 'PATH(명령 찾기 목록)' 'ok' '등록됨' }
+    else { $items += New-DiagItem 'path' 'PATH(명령 찾기 목록)' 'unknown' '해당 없음' }
+
+    $lock = Get-UpdateLockPath $Ctx
+    if ([IO.File]::Exists($lock)) {
+        $items += New-DiagItem 'lock' '업데이트 잠금 파일' 'warn' "있음, 마지막 수정 $([IO.File]::GetLastWriteTime($lock).ToString('yyyy-MM-dd HH:mm'))" '업데이트가 막힐 때만 삭제를 선택하세요.' '7'
+    } else { $items += New-DiagItem 'lock' '업데이트 잠금 파일' 'ok' '없음' }
+
+    $bin = Get-AgyBinDir $Ctx
+    if (-not [IO.Directory]::Exists($bin)) { $items += New-DiagItem 'writable' '설치 폴더 쓰기' 'unknown' '설치 폴더 없음' }
+    elseif (Test-FolderWritable $bin) { $items += New-DiagItem 'writable' '설치 폴더 쓰기' 'ok' '가능' }
+    else { $items += New-DiagItem 'writable' '설치 폴더 쓰기' 'fail' '불가' '폴더 권한이나 백신의 차단 기록을 확인하세요.' }
+
+    $urls = $script:InstallCommand.Split(' ')[1], 'https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/windows_amd64.json'
+    $status = 'ok'; $detail = '연결됨'
+    foreach ($u in $urls) {
+        try { if (-not (& $Ctx.TestUrl $u)) { $status = 'fail'; $detail = "연결 실패: $u" } }
+        catch { if ($status -eq 'ok') { $status = 'unknown'; $detail = "확인 실패: $u" } }
+    }
+    $fix = if ($status -eq 'ok') { '' } else { '인터넷, 프록시, 방화벽, 백신의 차단 기록을 확인하세요.' }
+    $items += New-DiagItem 'server' '설치·업데이트 서버' $status $detail $fix
+
+    $items += New-DiagItem 'system' 'Windows / PowerShell' 'ok' "$([Environment]::OSVersion.Version) / $($PSVersionTable.PSVersion) / $env:PROCESSOR_ARCHITECTURE"
+    $key = if ($env:GEMINI_API_KEY) { '설정돼 있음 (값은 읽어 저장하지 않음)' } else { '설정 안 됨' }
+    $items += New-DiagItem 'apikey' 'GEMINI_API_KEY' 'ok' $key
+    $items
+}
+
+function Protect-ReportText {
+    param($Ctx, [string]$Text)
+    $out = $Text
+    foreach ($form in $Ctx.UserProfile, $Ctx.UserProfile.Replace('\', '/')) {
+        $out = [regex]::Replace($out, '(?i)' + [regex]::Escape($form) + '(?=$|[\\/\s"'';,])', '%USERPROFILE%')
+    }
+    # Any remaining name that follows a Users folder.
+    [regex]::Replace($out, '(?i)([\\/]Users[\\/])[^\\/\r\n"'';|,<>]+', '${1}<user>')
+}
+
+function Format-Diagnosis {
+    param($Items)
+    $mark = @{ ok = '[정상]'; warn = '[주의]'; fail = '[문제]'; unknown = '[확인 불가]' }
+    foreach ($i in $Items) {
+        '{0} {1}: {2}' -f $mark[$i.Status], $i.Name, $i.Detail
+        if ($i.Fix) { "      해결: $($i.Fix)" }
+    }
+}
+
+function Save-KitReport {
+    param($Ctx, $Items)
+    $file = [IO.Path]::Combine($Ctx.Documents, ('agy-diagnose-{0}.txt' -f (Get-Date -Format 'yyyyMMdd-HHmmss')))
+    $lines = @('Antigravity CLI 원클릭 키트(비공식) 진단 결과', (Get-Date -Format 'yyyy-MM-dd HH:mm'), '') + @(Format-Diagnosis $Items)
+    $body = Protect-ReportText -Ctx $Ctx -Text ($lines -join "`r`n")
+    [IO.File]::WriteAllText($file, $body, (New-Object Text.UTF8Encoding($true)))
+    $file
+}
+
+function Invoke-KitDiagnose {
+    param($Ctx)
+    Write-KitLine '상태를 확인하는 중입니다. 서버 연결 확인에 시간이 걸릴 수 있습니다.'
+    $items = @(Get-KitDiagnosis -Ctx $Ctx)
+    Write-Host ''
+    $color = @{ ok = 'Green'; warn = 'Yellow'; fail = 'Red'; unknown = 'DarkGray' }
+    foreach ($i in $items) {
+        $lines = @(Format-Diagnosis @($i))
+        foreach ($l in $lines) { Write-KitLine $l $color[$i.Status] }
+    }
+    $path = @($items | Where-Object { $_.Id -eq 'path' -and $_.Status -eq 'warn' })
+    if ($path.Count) {
+        Write-Host ''
+        Write-KitLine '복구: 사용자 PATH 에 agy 폴더 한 항목만 추가합니다. 원래 값은 백업합니다.'
+        if (Confirm-YesNo $Ctx 'PATH 를 복구할까요?') {
+            $r = Add-UserPathDir -Ctx $Ctx -Dir (Get-AgyBinDir $Ctx)
+            if ($r -eq 'failed') { Show-Result -Ok $false -Message 'PATH 를 바꾸지 못했습니다.' }
+            else { Show-Result -Ok $true -Message 'PATH 에 등록했습니다. 새로 여는 명령창부터 적용됩니다.' }
+        }
+    }
+    if (@($items | Where-Object { $_.Id -eq 'lock' -and $_.Status -eq 'warn' }).Count) {
+        $r = Remove-UpdateLock -Ctx $Ctx
+        if ($r -eq 'removed') { Show-Result -Ok $true -Message '잠금 파일을 삭제했습니다.' -NextKey '5' }
+        elseif ($r -eq 'failed') { Show-Result -Ok $false -Message '잠금 파일을 삭제하지 못했습니다.' }
+    }
+    Write-Host ''
+    if (Confirm-YesNo $Ctx '도움을 요청할 때 쓸 결과 파일을 저장할까요? (사용자 이름과 홈 경로는 가립니다)') {
+        $file = Save-KitReport -Ctx $Ctx -Items $items
+        Write-KitLine "저장했습니다: $file" 'Green'
+        Write-KitLine '공유하기 전에 파일을 한 번 열어 확인하세요.'
+    }
+}
+#endregion
+
 #region UI
 function Write-KitLine {
     param([string]$Text = '', [string]$Color = 'Gray')
