@@ -3,3 +3,18 @@ agy-diagnose-*.txt
 .omc/
 .superpowers/
 dist/
+.remember/
+.ruff_cache/
+.claude/
+.sodam-re/
+__pycache__/
+# Internal notes stay on the maker's PC.
+CHECKPOINT.md
+docs/superpowers/
+# Secrets must never be committed.
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

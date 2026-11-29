@@ -30,8 +30,12 @@ It 'troubleshooting explains administrator prompts' {
     $t = Get-Doc9 'TROUBLESHOOT_KO.txt'
     Assert-True ($t.Contains('관리자') -and -not $t.Contains('[4] 로그아웃'))
 }
-It 'the new-account checklist uses the new numbers and records English screens' {
-    $t = Get-Doc9 'docs\superpowers\new-account-verification.md'
-    Assert-True $t.Contains('영어 문구') 'no column for English text'
-    Assert-True ($t.Contains('`5` 로그아웃') -and $t.Contains('`6` 업데이트')) 'old numbers'
+# The internal checklist is not part of the copy on GitHub, so there it is counted as skipped.
+if (-not [IO.File]::Exists((Join-Path $script:TestRepo 'docs\superpowers\new-account-verification.md'))) { $script:TestSkip++ }
+else {
+    It 'the new-account checklist uses the new numbers and records English screens' {
+        $t = Get-Doc9 'docs\superpowers\new-account-verification.md'
+        Assert-True $t.Contains('영어 문구') 'no column for English text'
+        Assert-True ($t.Contains('`5` 로그아웃') -and $t.Contains('`6` 업데이트')) 'old numbers'
+    }
 }
