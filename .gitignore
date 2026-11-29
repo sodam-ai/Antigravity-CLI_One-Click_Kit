@@ -1,0 +1,4 @@
+*.log
+agy-diagnose-*.txt
+.omc/
+.superpowers/
