@@ -82,50 +82,123 @@ It 'EOF during start cancels' {
     Assert-Equal 'cancelled' (Invoke-KitStart -Ctx $c)
     Assert-Equal 0 (Get-LaunchCalls $c).Count
 }
-It 'logout explains /logout and /exit and waits before starting without arguments' {
-    $c = New-LaunchContext -Answers '1', 'y', ''
+function Get-LoginDir($c) { Join-Path $c.LocalAppData 'AgyOneClickKit\login-folder' }
+
+It 'logout needs one confirmation, runs in the kit login folder and explains /logout and /exit first' {
+    $c = New-LaunchContext -Answers ''
     $r = @{}
     $out = Get-Console { $r.V = Invoke-KitLogout -Ctx $c }
     Assert-Equal 'started' $r.V
-    Assert-True $out.Contains('/logout')
-    Assert-True $out.Contains('/exit')
+    Assert-True ($out.Contains('/logout') -and $out.Contains('/exit'))
+    Assert-True (-not $out.Contains('어느 폴더에서')) 'folder picker shown'
     Assert-Equal 1 (Get-LaunchCalls $c).Count
     Assert-Equal '' @(Get-LaunchCalls $c)[0]
-    foreach ($stop in @(@('0'), @(), @('1', 'y'), @('1', 'y', '0'))) {
+    Assert-Equal (Get-LoginDir $c) (Get-LastCwd $c)
+    Assert-Equal 0 @(Get-RecentFolders -Ctx $c).Count 'login folder must not become the start folder'
+    foreach ($stop in @(@('0'), @())) {
         $c = New-LaunchContext -Answers $stop
         Assert-Equal 'cancelled' (Invoke-KitLogout -Ctx $c)
         Assert-Equal 0 (Get-LaunchCalls $c).Count
     }
+}
+It 'login needs one confirmation and runs without arguments in the kit login folder' {
+    $c = New-LaunchContext -Answers ''
+    Assert-Equal 'started' (Invoke-KitLogin -Ctx $c)
+    Assert-Equal '' @(Get-LaunchCalls $c)[0]
+    Assert-Equal (Get-LoginDir $c) (Get-LastCwd $c)
+    Assert-Equal 'cancelled' (Invoke-KitLogin -Ctx (New-LaunchContext -Answers '0'))
 }
 It 'API key presence is reported but its value never printed' {
     $old = $env:GEMINI_API_KEY
     try {
         $env:GEMINI_API_KEY = 'SECRET-VALUE-12345'
         foreach ($fn in 'Invoke-KitLogout', 'Invoke-KitLogin') {
-            $c = New-LaunchContext -Answers '1', 'y', '0'
+            $c = New-LaunchContext -Answers '0'
             $out = Get-Console { & $fn -Ctx $c }
             Assert-True $out.Contains('GEMINI_API_KEY') $fn
             Assert-True (-not $out.Contains('SECRET-VALUE-12345')) "$fn leaked value"
         }
-        $c = New-LaunchContext -Answers '1', 'y', '0'
+        $c = New-LaunchContext -Answers '0'
         $out = Get-Console { Invoke-KitLogout -Ctx $c }
         Assert-True $out.Contains('효과가 없')
     } finally { $env:GEMINI_API_KEY = $old }
 }
-It 'login starts agy with no arguments after consent' {
-    $c = New-LaunchContext -Answers '1', 'y', ''
-    Assert-Equal 'started' (Invoke-KitLogin -Ctx $c)
-    Assert-Equal '' @(Get-LaunchCalls $c)[0]
+It 'a linked or blocked login folder never starts agy' {
+    $c = New-LaunchContext -Answers ''
+    $outside = New-TestRoot
+    [void][IO.Directory]::CreateDirectory((Join-Path $c.LocalAppData 'AgyOneClickKit'))
+    New-Item -ItemType Junction -Path (Get-LoginDir $c) -Target $outside | Out-Null
+    try {
+        Assert-Equal 'blocked' (Invoke-KitLogin -Ctx $c)
+        Assert-Equal 0 (Get-LaunchCalls $c).Count
+    } finally { [IO.Directory]::Delete((Get-LoginDir $c), $false) }
+    $c = New-LaunchContext -Answers ''
+    [void][IO.Directory]::CreateDirectory((Join-Path $c.LocalAppData 'AgyOneClickKit'))
+    Set-Side (Join-Path $c.LocalAppData 'AgyOneClickKit') 'login-folder' 'a file is in the way'
+    Assert-Equal 'blocked' (Invoke-KitLogout -Ctx $c)
+    Assert-Equal 0 (Get-LaunchCalls $c).Count
+}
+It 'files inside the login folder are mentioned' {
+    $c = New-LaunchContext -Answers '0'
+    [void][IO.Directory]::CreateDirectory((Get-LoginDir $c))
+    Set-Side (Get-LoginDir $c) 'note.txt' 'x'
+    $out = Get-Console { Invoke-KitLogin -Ctx $c }
+    Assert-True $out.Contains('비어 있지 않습니다')
 }
 
-It 'sign-in and sign-out guidance is shown after the folder picker, right before agy opens' {
-    foreach ($case in @(@('Invoke-KitLogout', '/logout'), @('Invoke-KitLogin', '브라우저'))) {
-        $c = New-LaunchContext -Answers '1', 'y', '0'
-        $out = Get-Console { & $case[0] -Ctx $c }
-        $picker = $out.IndexOf('어느 폴더에서')
-        Assert-True ($picker -ge 0) 'picker not shown'
-        Assert-True ($out.IndexOf($case[1]) -gt $picker) "$($case[0]) guidance is before the picker and gets cleared"
+function Add-Recent1($c, [string]$Name) {
+    $d = Join-Path $c.UserProfile $Name
+    [void][IO.Directory]::CreateDirectory($d)
+    Add-RecentFolder -Ctx $c -Path $d
+    $d
+}
+It 'quick start opens the recent folder with no questions' {
+    $c = New-LaunchContext
+    $d = Add-Recent1 $c "한글 & 공백 [1] 'q'"
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
+    Assert-Equal '' @(Get-LaunchCalls $c)[0]
+    Assert-Equal $d (Get-LastCwd $c)
+}
+It 'quick continue passes --continue' {
+    $c = New-LaunchContext
+    [void](Add-Recent1 $c 'p')
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c -Continue)
+    Assert-Equal '--continue' @(Get-LaunchCalls $c)[0]
+}
+It 'first quick start creates the default folder only after Y' {
+    foreach ($a in @(@(''), @(), @('n'))) {
+        $c = New-LaunchContext -Answers $a
+        Assert-Equal 'cancelled' (Invoke-KitQuickStart -Ctx $c)
+        Assert-True (-not [IO.Directory]::Exists((Join-Path $c.Documents 'AntigravityWork')))
+        Assert-Equal 0 (Get-LaunchCalls $c).Count
     }
+    $c = New-LaunchContext -Answers 'y'
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
+    Assert-Equal (Join-Path $c.Documents 'AntigravityWork') (Get-LastCwd $c)
+}
+It 'quick start asks again every time for a broad folder' {
+    $c = New-LaunchContext -Answers 'y'
+    Add-RecentFolder -Ctx $c -Path $c.UserProfile
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
+    foreach ($a in '', 'n') {
+        $c.Test.Queue.Enqueue($a)
+        Assert-Equal 'cancelled' (Invoke-KitQuickStart -Ctx $c)
+    }
+    Assert-Equal 'cancelled' (Invoke-KitQuickStart -Ctx $c) 'EOF'
+    Assert-Equal 1 (Get-LaunchCalls $c).Count
+}
+It 'quick start skips a deleted or forbidden recent folder' {
+    $c = New-LaunchContext
+    $old = Add-Recent1 $c 'older'
+    $gone = Add-Recent1 $c 'gone'
+    Add-RecentFolder -Ctx $c -Path $env:SystemRoot
+    [IO.Directory]::Delete($gone)
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
+    Assert-Equal $old (Get-LastCwd $c)
+    $c = New-LaunchContext -Answers 'y'
+    Add-RecentFolder -Ctx $c -Path $env:SystemRoot
+    Assert-Equal 'started' (Invoke-KitQuickStart -Ctx $c)
+    Assert-Equal (Join-Path $c.Documents 'AntigravityWork') (Get-LastCwd $c)
 }
 It 'Ctrl+C inside agy does not stop the kit' {
     $dir = New-TestRoot

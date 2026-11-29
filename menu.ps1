@@ -465,14 +465,20 @@ function Select-StartFolder {
     } else {
         $path = $recent[[int]$key - 2]
     }
-    $risk = Get-FolderRisk -Ctx $Ctx -Path $path
+    Confirm-StartFolder -Ctx $Ctx -Path $path
+}
+
+# Applies the folder risk rules. Returns the folder to use, or nothing.
+function Confirm-StartFolder {
+    param($Ctx, [string]$Path)
+    $risk = Get-FolderRisk -Ctx $Ctx -Path $Path
     if ($risk -eq 'invalid') { Show-Problem -Cause '존재하는 폴더의 전체 경로가 아닙니다.' -Fix '예: D:\작업\내폴더'; return $null }
     if ($risk -eq 'deny') { Show-Problem -Cause 'Windows 시스템 폴더입니다.' -Fix '다른 작업 폴더를 고르세요.'; return $null }
     if ($risk -eq 'warn') {
-        Write-KitLine '주의: 범위가 아주 넓거나 중요한 폴더입니다. AI 가 이 안의 많은 파일을 읽고 바꿀 수 있습니다.' 'Yellow'
+        Write-KitLine "주의: 범위가 아주 넓거나 중요한 폴더입니다($(Format-ShortPath -Ctx $Ctx -Path $Path)). AI 가 이 안의 많은 파일을 읽고 바꿀 수 있습니다." 'Yellow'
         if (-not (Confirm-YesNo $Ctx '그래도 이 폴더에서 시작할까요?')) { return $null }
     }
-    $full = Resolve-FullFolder $path
+    $full = Resolve-FullFolder $Path
     Add-RecentFolder -Ctx $Ctx -Path $full
     $full
 }
@@ -492,7 +498,7 @@ function Get-LaunchableState {
 
 function Start-AgySession {
     param($Ctx, $State, [string]$Folder, [string[]]$Arguments = @())
-    Write-KitLine "시작 폴더: $Folder" 'Cyan'
+    Write-KitLine "시작 폴더: $(Format-ShortPath -Ctx $Ctx -Path $Folder)" 'Cyan'
     Invoke-Agy -Ctx $Ctx -Exe $State.Exe -Arguments $Arguments -WorkingDirectory $Folder
     if ($script:LastAgyExit -ne 0) { Write-KitLine "agy 가 종료 코드 $($script:LastAgyExit) 로 끝났습니다. 문제가 있으면 [7] 진단을 사용하세요." 'Yellow' }
 }
@@ -517,6 +523,42 @@ function Invoke-KitStart {
     'started'
 }
 
+function Invoke-KitQuickStart {
+    param($Ctx, [switch]$Continue)
+    $state = Get-LaunchableState $Ctx
+    if (-not $state) { return 'blocked' }
+    $start = Get-StartFolder -Ctx $Ctx
+    if (-not $start.Exists) {
+        if (-not (Confirm-YesNo $Ctx "작업 폴더를 새로 만들까요? $(Format-ShortPath -Ctx $Ctx -Path $start.Path)")) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+        [void][IO.Directory]::CreateDirectory($start.Path)
+    }
+    $folder = Confirm-StartFolder -Ctx $Ctx -Path $start.Path
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $arguments = @()
+    if ($Continue) { $arguments = @('--continue') }
+    Start-AgySession $Ctx $state $folder $arguments
+    'started'
+}
+
+# An empty folder of the kit's own, so sign-in never opens inside the user's files.
+function Get-LoginFolder {
+    param($Ctx)
+    $dir = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'login-folder')
+    try {
+        if (Test-HasReparseAncestor -Path $dir -Root $Ctx.LocalAppData) { return $null }
+        [void][IO.Directory]::CreateDirectory($dir)
+        if (Test-HasReparseAncestor -Path $dir -Root $Ctx.LocalAppData) { return $null }
+        if (@([IO.Directory]::GetFileSystemEntries($dir)).Count) {
+            Write-KitLine "참고: 로그인용 폴더가 비어 있지 않습니다: $(Format-ShortPath -Ctx $Ctx -Path $dir)" 'Yellow'
+        }
+        $dir
+    } catch { $null }
+}
+
+function Show-LoginFolderProblem {
+    Show-Problem -Cause '로그인용 폴더를 안전하게 쓸 수 없습니다(연결 폴더이거나 만들 수 없음).' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'
+}
+
 function Wait-StartConsent {
     param($Ctx)
     $line = Read-Text $Ctx '안내를 읽었으면 Enter (그만두려면 0):'
@@ -527,9 +569,8 @@ function Invoke-KitLogin {
     param($Ctx)
     $state = Get-LaunchableState $Ctx
     if (-not $state) { return 'blocked' }
-    # The folder picker clears the screen, so it comes before the guidance.
-    $folder = Select-StartFolder $Ctx
-    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $folder = Get-LoginFolder $Ctx
+    if (-not $folder) { Show-LoginFolderProblem; return 'blocked' }
     Write-Host ''
     Write-KitLine '로그인 안내 (Google 계정)' 'White'
     Write-KitLine 'agy 를 켜면 저장된 로그인을 먼저 확인합니다. 없으면 브라우저가 열려 Google 로그인을 안내합니다.'
@@ -546,8 +587,8 @@ function Invoke-KitLogout {
     param($Ctx)
     $state = Get-LaunchableState $Ctx
     if (-not $state) { return 'blocked' }
-    $folder = Select-StartFolder $Ctx
-    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $folder = Get-LoginFolder $Ctx
+    if (-not $folder) { Show-LoginFolderProblem; return 'blocked' }
     Write-Host ''
     Write-KitLine '┌─ 로그아웃 따라 하기 ─────────────────────┐' 'Cyan'
     Write-KitLine '  1. agy 화면이 열리면   /logout   을 입력하고 Enter' 'White'
