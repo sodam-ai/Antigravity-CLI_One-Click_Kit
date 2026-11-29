@@ -1,8 +1,8 @@
 ﻿# Normalizes line endings and encoding. ASCII only: must run before it has a BOM.
-# .ps1 -> UTF-8 with BOM, CRLF.  .bat -> ASCII, CRLF, no BOM.
+# .ps1 and root .txt guides -> UTF-8 with BOM, CRLF.  .bat -> ASCII, CRLF, no BOM.
 $root = Split-Path -Parent $PSScriptRoot
 $files = @()
-$files += Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in '.ps1', '.bat' }
+$files += Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in '.ps1', '.bat', '.txt' }
 foreach ($sub in 'tests', 'tools') {
     $dir = Join-Path $root $sub
     if (Test-Path -LiteralPath $dir) {

@@ -10,6 +10,7 @@ if errorlevel 1 (
     echo  Could not run the menu.
     echo  1. If you downloaded a ZIP file, extract it first.
     echo  2. Keep this .bat file and menu.ps1 in the same folder.
+    echo  3. Korean help: open TROUBLESHOOT_KO.txt in this folder.
     echo.
     pause
 )

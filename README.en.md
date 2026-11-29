@@ -2,7 +2,9 @@
 
 A Windows helper that installs, runs and manages Antigravity CLI (`agy`) by **choosing a number**. The menu is in **Korean**.
 
-[한국어](./README.md) · **English**
+[한국어](./README.md) · **English** · version **0.9.0 (pre-release)**
+
+Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt), [COMMANDS_KO.txt](./COMMANDS_KO.txt)
 
 > **Read before use**
 >
@@ -37,9 +39,11 @@ A Windows helper that installs, runs and manages Antigravity CLI (`agy`) by **ch
 | 5 | Update | Runs `agy update`. If the version is unchanged, the kit says it cannot confirm that it is the latest. |
 | 6 | Version | Location and version |
 | 7 | Diagnose | Checks the install, PATH, other `agy` files, the update lock and server access. With your consent it repairs PATH or removes the lock. It can save a report with your user name and home path masked. |
-| 8 | Help | Usage and `agy` help |
+| 8 | Help | Usage and plain-word explanations (Korean) |
 | 9 | Uninstall | See below |
-| A | Advanced | View models, agents, changelog, plugins, MCP servers and conversations; validate, install, uninstall, enable, disable and import plugins; add, remove, enable and disable MCP servers |
+| A | Advanced | View models, agents, changelog, plugins, MCP servers and conversations; validate, install, uninstall, enable, disable and import plugins; add, remove, enable and disable MCP servers; `[H]` the raw English `agy` help (shown only after a warning, because it lists risky options this kit leaves out) |
+
+Esc on the first screen asks before closing. Keys typed in Korean input mode are mapped to the matching menu letter; this is not verified in a real window. Arrow keys always work.
 
 An `agy` installed another way (for example winget) can be started, checked and diagnosed. Update and uninstall it with the tool that installed it.
 

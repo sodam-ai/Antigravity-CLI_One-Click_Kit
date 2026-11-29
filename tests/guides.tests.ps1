@@ -1,0 +1,40 @@
+﻿function Get-Guide([string]$Name) {
+    $p = Join-Path $script:TestRepo $Name
+    Assert-True ([IO.File]::Exists($p)) "missing $Name"
+    [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8)
+}
+$guideNames = 'START_HERE_KO.txt', 'TROUBLESHOOT_KO.txt', 'COMMANDS_KO.txt'
+
+It 'guide files have utf8 bom and crlf' {
+    foreach ($n in $guideNames) {
+        [void](Get-Guide $n)
+        $b = [IO.File]::ReadAllBytes((Join-Path $script:TestRepo $n))
+        Assert-True ($b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) "no BOM: $n"
+        for ($i = 1; $i -lt $b.Length; $i++) { if ($b[$i] -eq 10) { Assert-True ($b[$i - 1] -eq 13) "bare LF: $n"; } }
+    }
+}
+It 'start-here fits one screen and gives the first steps' {
+    $t = Get-Guide 'START_HERE_KO.txt'
+    Assert-True (@($t -split "`r`n").Count -le 40) 'too long'
+    foreach ($w in '압축', 'menu.ps1', '[1]', '[3]', '[2]', '시험판', 'TROUBLESHOOT_KO.txt') { Assert-True $t.Contains($w) "lacks $w" }
+}
+It 'troubleshooting covers the common blocks and never tells people to disable protection' {
+    $t = Get-Guide 'TROUBLESHOOT_KO.txt'
+    foreach ($w in '압축', '보안 경고', '백신', '조직 정책', '오프라인', '설치', '로그인', '그럴 수 있') { Assert-True $t.Contains($w) "lacks $w" }
+    foreach ($w in '끄세요', '해제하세요', '비활성화하세요') { Assert-True (-not $t.Contains($w)) "says $w" }
+}
+It 'command notes list only the five verified in-session commands' {
+    $t = [regex]::Replace((Get-Guide 'COMMANDS_KO.txt'), 'https?://\S+', '')
+    $found = @([regex]::Matches($t, '(?<![\w/\\])/[A-Za-z][\w-]*') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+    Assert-Equal '/exit,/help,/logout,/model,/usage' ($found -join ',')
+}
+It 'the launcher failure message points to the Korean guide' {
+    $bat = [IO.File]::ReadAllText((Join-Path $script:TestRepo 'Antigravity-CLI_One-Click_Kit.bat'))
+    Assert-True $bat.Contains('TROUBLESHOOT_KO.txt')
+}
+It 'both READMEs show the trial version and the troubleshooting guide' {
+    foreach ($n in 'README.md', 'README.en.md') {
+        $t = Get-Guide $n
+        foreach ($w in '0.9.0', 'TROUBLESHOOT_KO.txt', 'START_HERE_KO.txt', '[H]') { Assert-True $t.Contains($w) "$n lacks $w" }
+    }
+}
