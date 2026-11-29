@@ -28,6 +28,16 @@ Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_
 3. Double-click the `.bat` file. Windows may warn about an unknown publisher. Run it only after you have checked the files and trust them.
 4. Choose **[1] install → [3] sign in → [2] start**.
 
+**First screen** (example on a PC where `agy` is installed; the menu is in Korean)
+
+![First screen: status, suggested key and a one-line description per menu item](docs/images/main-menu.png)
+
+**Help screen** (the content of `[8]`)
+
+![Help screen: first steps, menu descriptions and plain-word explanations](docs/images/help.png)
+
+Colours and layout can differ with your terminal settings.
+
 ## Menu
 
 | Key | Function | What it does |

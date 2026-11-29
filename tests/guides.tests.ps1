@@ -41,6 +41,18 @@ It 'READMEs list Esc and key handling as unverified and do not promise arrow beh
     Assert-True ($en -match '(?m)^\|[^|\r\n]*Esc[^|\r\n]*\|\s*Not verified') 'en table lacks Esc row'
     Assert-True (-not $en.Contains('Arrow keys always work')) 'en states unverified behaviour as fact'
 }
+It 'both READMEs show the two screenshots and they are real PNG files' {
+    foreach ($n in 'README.md', 'README.en.md') {
+        $t = Get-Guide $n
+        foreach ($img in 'docs/images/main-menu.png', 'docs/images/help.png') { Assert-True $t.Contains($img) "$n lacks $img" }
+    }
+    foreach ($img in 'main-menu.png', 'help.png') {
+        $p = Join-Path $script:TestRepo "docs\images\$img"
+        Assert-True ([IO.File]::Exists($p)) "missing $img"
+        $b = [IO.File]::ReadAllBytes($p)
+        Assert-True ($b.Length -gt 5000 -and $b[0] -eq 0x89 -and $b[1] -eq 0x50 -and $b[2] -eq 0x4E -and $b[3] -eq 0x47) "not a PNG: $img"
+    }
+}
 It 'both READMEs show the trial version and the troubleshooting guide' {
     foreach ($n in 'README.md', 'README.en.md') {
         $t = Get-Guide $n
