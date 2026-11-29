@@ -55,9 +55,21 @@ function New-KitContext {
     }
 }
 
+# Moved folders can point at a drive root. The kit then turns the shortcut off, or falls
+# back to the Documents folder under the profile, instead of refusing to start.
+function Get-DefaultFolders {
+    param([string]$UserProfile, [string]$Documents, [string]$Desktop)
+    $usable = { param($p) try { Assert-SafeRoot $p 'folder' } catch { '' } }
+    $docs = & $usable $Documents
+    if (-not $docs) { $docs = [IO.Path]::Combine($UserProfile, 'Documents') }
+    @{ Documents = $docs; Desktop = (& $usable $Desktop) }
+}
+
 function New-DefaultContext {
+    $folders = Get-DefaultFolders -UserProfile $env:USERPROFILE -Documents ([Environment]::GetFolderPath('MyDocuments')) `
+        -Desktop ([Environment]::GetFolderPath('DesktopDirectory'))
     New-KitContext -LocalAppData $env:LOCALAPPDATA -UserProfile $env:USERPROFILE `
-        -Documents ([Environment]::GetFolderPath('MyDocuments')) `
+        -Documents $folders.Documents `
         -PathStore (New-RegistryPathStore -SubKey 'Environment') `
         -SearchPath $env:Path `
         -GetProcesses {
@@ -83,7 +95,7 @@ function New-DefaultContext {
         } `
         -UseKeys (-not [Console]::IsInputRedirected) `
         -IsElevated (Test-ProcessElevated) `
-        -Desktop ([Environment]::GetFolderPath('DesktopDirectory')) `
+        -Desktop $folders.Desktop `
         -KitBat ([IO.Path]::Combine($PSScriptRoot, 'Antigravity-CLI_One-Click_Kit.bat'))
 }
 
@@ -347,7 +359,7 @@ function Invoke-KitInstall {
     param($Ctx)
     $state = Get-AgyState -Ctx $Ctx
     if ($state.Kind -ne 'missing') {
-        Write-KitLine "이미 설치 파일이 있습니다: $($state.Exe)" 'Yellow'
+        Write-KitLine "이미 설치 파일이 있습니다: $(Hide-HomePath -Ctx $Ctx -Text $state.Exe)" 'Yellow'
         Write-KitLine '공식 설치 스크립트는 파일이 있으면 다시 설치하지 않습니다.'
         $next = switch ($state.Kind) { 'broken' { '7' } 'external' { '1' } default { '6' } }
         if ($state.Kind -eq 'external') { Write-KitLine '다른 설치 도구로 설치한 것으로 보여 중복 설치를 하지 않습니다.' }
@@ -382,7 +394,7 @@ function Invoke-KitUpdate {
     param($Ctx)
     $state = Get-AgyState -Ctx $Ctx
     if ($state.Kind -eq 'external') {
-        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $($state.Exe)" -Fix '설치할 때 사용한 도구로 업데이트하세요.'
+        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $(Hide-HomePath -Ctx $Ctx -Text $state.Exe)" -Fix '설치할 때 사용한 도구로 업데이트하세요.'
         return 'blocked'
     }
     if ($state.Kind -ne 'default') {
@@ -463,8 +475,8 @@ function Select-StartFolder {
     param($Ctx)
     $default = Get-DefaultWorkDir $Ctx
     $recent = @(Get-RecentFolders -Ctx $Ctx | Where-Object { $_ -ne $default } | Select-Object -First 7)
-    $items = @(@{ Key = '1'; Label = "기본 작업 폴더 (추천): $default" })
-    for ($i = 0; $i -lt $recent.Count; $i++) { $items += @{ Key = "$($i + 2)"; Label = "최근: $($recent[$i])" } }
+    $items = @(@{ Key = '1'; Label = "기본 작업 폴더 (추천): $(Format-ShortPath -Ctx $Ctx -Path $default)" })
+    for ($i = 0; $i -lt $recent.Count; $i++) { $items += @{ Key = "$($i + 2)"; Label = "최근: $(Format-ShortPath -Ctx $Ctx -Path $recent[$i])" } }
     $items += @{ Key = 'P'; Label = '폴더 경로 직접 입력' }
     $items += @{ Key = '0'; Label = '취소' }
     $key = Read-Choice -Ctx $Ctx -Items $items -DefaultKey '1' -Header {
@@ -474,7 +486,7 @@ function Select-StartFolder {
     if ($null -eq $key -or $key -eq '0') { return $null }
     if ($key -eq '1') {
         if (-not [IO.Directory]::Exists($default)) {
-            if (-not (Confirm-YesNo $Ctx "폴더를 새로 만들까요? $default")) { return $null }
+            if (-not (Confirm-YesNo $Ctx "폴더를 새로 만들까요? $(Format-ShortPath -Ctx $Ctx -Path $default)")) { return $null }
             [void][IO.Directory]::CreateDirectory($default)
         }
         $path = $default
@@ -528,11 +540,16 @@ function Show-AgyGuide {
 function Invoke-AgyGuideOnce {
     param($Ctx)
     Show-AgyGuide -Ctx $Ctx
-    $flag = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'guide-seen')
-    if ([IO.File]::Exists($flag)) { return $true }
+    if ([IO.File]::Exists((Get-GuideFlag $Ctx))) { return $true }
     if (-not (Wait-StartConsent $Ctx)) { return $false }
-    try { [void][IO.Directory]::CreateDirectory((Get-KitDataDir $Ctx)); [IO.File]::WriteAllText($flag, '') } catch {}
+    Set-GuideSeen $Ctx
     $true
+}
+
+function Get-GuideFlag($Ctx) { [IO.Path]::Combine((Get-KitDataDir $Ctx), 'guide-seen') }
+
+function Set-GuideSeen($Ctx) {
+    try { [void][IO.Directory]::CreateDirectory((Get-KitDataDir $Ctx)); [IO.File]::WriteAllText((Get-GuideFlag $Ctx), '') } catch {}
 }
 
 # Returns $true when agy was started.
@@ -591,7 +608,7 @@ function Get-LoginFolder {
         [void][IO.Directory]::CreateDirectory($dir)
         if (Test-HasReparseAncestor -Path $dir -Root $Ctx.LocalAppData) { return $null }
         if (@([IO.Directory]::GetFileSystemEntries($dir)).Count) {
-            Write-KitLine "참고: 로그인용 폴더가 비어 있지 않습니다: $(Format-ShortPath -Ctx $Ctx -Path $dir)" 'Yellow'
+            Write-KitLine "참고: 로그인용 폴더가 비어 있지 않습니다: $(Hide-HomePath -Ctx $Ctx -Text $dir)" 'Yellow'
         }
         $dir
     } catch { $null }
@@ -639,6 +656,7 @@ function Invoke-KitLogin {
     Write-KitLine '이 키트는 비밀번호나 키를 입력받지 않습니다.'
     if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수가 설정돼 있습니다(값은 읽어 표시하지 않습니다).' 'Yellow' }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Set-GuideSeen $Ctx
     if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
     'started'
 }
@@ -659,6 +677,7 @@ function Invoke-KitLogout {
         Write-KitLine '주의: GEMINI_API_KEY 환경 변수가 설정돼 있습니다. API 키 방식에서는 /logout 이 효과가 없습니다.' 'Yellow'
     }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Set-GuideSeen $Ctx
     if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
     Write-KitLine '로그아웃이 됐는지는 키트가 확인할 수 없습니다.' 'Yellow'
     Write-KitLine '[4] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
@@ -886,7 +905,7 @@ function Invoke-KitDiagnose {
     $color = @{ ok = 'Green'; warn = 'Yellow'; fail = 'Red'; unknown = 'DarkGray' }
     foreach ($i in $items) {
         $lines = @(Format-Diagnosis @($i))
-        foreach ($l in $lines) { Write-KitLine $l $color[$i.Status] }
+        foreach ($l in $lines) { Write-KitLine (Hide-HomePath -Ctx $Ctx -Text $l) $color[$i.Status] }
     }
     $path = @($items | Where-Object { $_.Id -eq 'path' -and $_.Status -eq 'warn' })
     if ($path.Count) {
@@ -906,7 +925,7 @@ function Invoke-KitDiagnose {
     Write-Host ''
     if (Confirm-YesNo $Ctx '도움을 요청할 때 쓸 결과 파일을 저장할까요? (사용자 이름과 홈 경로는 가립니다)') {
         $file = Save-KitReport -Ctx $Ctx -Items $items
-        Write-KitLine "저장했습니다: $file" 'Green'
+        Write-KitLine "저장했습니다: $(Hide-HomePath -Ctx $Ctx -Text $file)" 'Green'
         Write-KitLine '공유하기 전에 파일을 한 번 열어 확인하세요.'
     }
 }
@@ -963,6 +982,10 @@ function Remove-KitShortcut {
 
 function Invoke-ShortcutMenu {
     param($Ctx)
+    if (-not (Get-ShortcutPath -Ctx $Ctx)) {
+        Show-Problem -Cause '이 PC의 바탕화면 위치를 쓸 수 없습니다(드라이브 최상위로 옮겨진 경우 등).' -Fix 'Windows 에서 바탕화면 위치를 확인하세요. 다른 기능은 그대로 쓸 수 있습니다.'
+        return
+    }
     $state = Get-ShortcutState -Ctx $Ctx
     if ($state -eq 'other' -or $state -eq 'unknown') {
         Show-Problem -Cause '바탕화면에 같은 이름의 다른 바로가기가 있습니다.' -Fix '키트는 그 파일을 바꾸거나 지우지 않습니다. 직접 확인해 주세요.'
@@ -1162,7 +1185,7 @@ function Invoke-KitUninstall {
     param($Ctx)
     $state = Get-AgyState -Ctx $Ctx
     if ($state.Kind -eq 'external' -or ($state.Kind -eq 'broken' -and $state.Exe -ne (Get-DefaultAgyPath $Ctx))) {
-        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $($state.Exe)" -Fix '설치할 때 사용한 도구(예: winget)로 제거하세요.'
+        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $(Hide-HomePath -Ctx $Ctx -Text $state.Exe)" -Fix '설치할 때 사용한 도구(예: winget)로 제거하세요.'
         return 'blocked'
     }
     if (Test-UninstallBlocked $Ctx) { return 'blocked' }
@@ -1178,7 +1201,7 @@ function Invoke-KitUninstall {
     Write-KitLine '지울 것 (지금 있는 것만):' 'Yellow'
     $present = @($plan | Where-Object { $_.Exists })
     if (-not $present.Count) { Write-KitLine '  없음' }
-    foreach ($p in $present) { Write-KitLine "  - $($script:PlanNames[$p.Id]): $($p.Path)" }
+    foreach ($p in $present) { Write-KitLine "  - $($script:PlanNames[$p.Id]): $(Hide-HomePath -Ctx $Ctx -Text $p.Path)" }
     Write-KitLine '남길 것:' 'Green'
     Write-KitLine '  - Gemini CLI 등 .gemini 폴더의 다른 자료와 공유 설정(config)'
     Write-KitLine '  - Windows 자격 증명 관리자의 로그인 항목 (남아 있으며, 로그아웃한 것이 아닙니다)'
@@ -1197,7 +1220,7 @@ function Invoke-KitUninstall {
     Write-Host ''
     foreach ($r in $results) {
         $color = if ($r.Result -eq 'failed' -or $r.Result -eq 'skipped') { 'Red' } else { 'Gray' }
-        Write-KitLine ("[{0}] {1} {2}" -f $label[$r.Result], $script:PlanNames[$r.Id], $r.Detail) $color
+        Write-KitLine (Hide-HomePath -Ctx $Ctx -Text ("[{0}] {1} {2}" -f $label[$r.Result], $script:PlanNames[$r.Id], $r.Detail)) $color
     }
     if (@($results | Where-Object { $_.Result -eq 'failed' -or $_.Result -eq 'skipped' }).Count) {
         Show-Result -Ok $false -Message '일부 항목이 남았습니다. 위의 이유를 확인하세요.' -NextKey '7'
@@ -1327,36 +1350,29 @@ function Show-KitHelp {
     param($Ctx)
     $lines = @(
         'Antigravity CLI 원클릭 키트 (비공식) - 도움말',
-        '',
         '처음 쓰는 순서:  [1] 설치하기(처음 설정) → 로그인 → [1] 바로 시작',
         '',
-        '[1] 바로 시작      : 첫 화면의 시작 폴더에서 새 대화를 엽니다. (미설치면 설치)',
-        '[2] 이어서 하기    : 같은 폴더의 마지막 대화를 이어서 합니다.',
-        '[3] 폴더 바꿔 시작 : 폴더를 고른 뒤 새 대화·이어서·대화 ID 로 엽니다.',
-        '[4] 로그인         : agy 를 켜서 Google 로그인을 진행합니다.',
-        '[5] 로그아웃       : agy 화면에서 /logout 을 입력하도록 안내합니다.',
-        '[6] 업데이트       : agy update 를 실행합니다.',
-        '[7] 문제 진단      : 설치 위치·버전을 점검하고 PATH·업데이트 잠금을 복구합니다.',
-        '[8] 도움말         : 지금 이 화면입니다.',
-        '[9] 제거           : 프로그램만, 또는 CLI 전용 데이터까지 지웁니다.',
-        '[A] 고급 기능 : 모델·플러그인·외부 도구 연결(MCP) 등을 다룹니다.',
-        '                agy 원문 도움말(영어)은 고급 기능의 [H] 에 있습니다.',
+        '[1] 바로 시작      : 시작 폴더에서 새 대화 (미설치면 설치)',
+        '[2] 이어서 하기    : 같은 폴더의 마지막 대화',
+        '[3] 폴더 바꿔 시작 : 폴더 선택 → 새 대화 · 이어서 · 대화 ID',
+        '[4] 로그인         : agy 를 켜서 Google 로그인',
+        '[5] 로그아웃       : agy 화면에서 /logout 입력 안내',
+        '[6] 업데이트       : agy update 실행',
+        '[7] 문제 진단      : 설치 위치·버전 점검, PATH·업데이트 잠금 복구',
+        '[8] 도움말         : 지금 이 화면',
+        '[9] 제거           : 프로그램만, 또는 CLI 전용 데이터까지',
+        '[A] 고급 기능      : 플러그인·외부 도구(MCP)·바로가기, [H] 원문 도움말',
         '',
-        'agy 화면 안에서 쓰는 명령:',
-        '  /help 도움말   /logout 로그아웃   /model 모델 바꾸기   /usage 사용량   /exit 끝내기',
-        '',
-        '쉬운 말 풀이:',
+        '쉬운 말 풀이',
         '  CLI  : 검은 창에 글자를 입력해서 쓰는 프로그램',
         '  PATH : Windows 가 명령 이름으로 프로그램을 찾는 폴더 목록',
         '  MCP  : AI 가 외부 도구를 쓰도록 연결하는 방식',
-        '',
         '공식 문서: https://antigravity.google/docs',
-        '이용 약관: https://antigravity.google/terms/    요금: https://antigravity.google/pricing/',
-        '',
-        '이 키트는 비공식 도우미이며 Google 과 관계가 없습니다. 사용에 따른 책임은 사용자에게 있습니다.'
+        '약관: https://antigravity.google/terms/',
+        '요금: https://antigravity.google/pricing/',
+        '비공식 도우미입니다. Google 과 관계없으며 사용 책임은 사용자에게 있습니다.'
     )
     foreach ($l in $lines) { Write-KitLine $l }
-    Write-Host ''
     Show-AgyGuide -Ctx $Ctx
 }
 
@@ -1627,6 +1643,15 @@ function Get-MainItems {
         @{ Key = 'A'; Label = '고급 기능'; Desc = '모델 · 플러그인 · 외부 도구' },
         $exit
     )
+}
+
+# Hides the user's folders inside any text shown on screen.
+function Hide-HomePath {
+    param($Ctx, [string]$Text)
+    foreach ($pair in @(@($Ctx.Documents, '문서'), @($Ctx.LocalAppData, '%LOCALAPPDATA%'), @($Ctx.UserProfile, '내 폴더'))) {
+        $Text = [regex]::Replace($Text, '(?i)' + [regex]::Escape($pair[0].TrimEnd('\')) + '(?=$|[\\\s,;:)''"])', $pair[1])
+    }
+    $Text
 }
 
 # Shortens a path for the screen so the user name does not show.

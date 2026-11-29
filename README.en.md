@@ -92,7 +92,7 @@ One screen, grouped as start / account / manage / other. The top shows the state
 
 - The kit never asks for, reads or stores tokens, API keys or passwords. It only checks whether `GEMINI_API_KEY` exists.
 - The kit itself uses the network for the server check in Diagnose and for the official install command. Data sent by `agy` is governed by Google's terms and privacy policy.
-- It stores a recent-folder list and PATH backups in `%LOCALAPPDATA%\AgyOneClickKit`. A PATH backup contains your original PATH.
+- In `%LOCALAPPDATA%\AgyOneClickKit` it stores the recent-folder list (`recent.txt`), PATH backups, a mark that the screen note was seen (`guide-seen`) and an empty sign-in folder (`login-folder`). A PATH backup contains your original PATH. A desktop shortcut is created only with your consent.
 - Open a diagnosis report and check it before sharing.
 - The `.bat` runs `menu.ps1` from the same folder with `-ExecutionPolicy Bypass`. Both are plain text.
 - "MCP add" does not support `--env` or `--header`. Do not put secrets in names, URLs or arguments.

@@ -38,17 +38,17 @@ It 'cancelling at the sign-in note stops there' {
     Assert-Equal 0 (Get-SetupCalls $c).Count
 }
 It 'declining the shortcut or the start stops after sign-in' {
-    $c = New-SetupContext -Answers 'y', 'y', '', '', ''
+    $c = New-SetupContext -Answers 'y', 'y', '', ''
     Assert-Equal 'logged-in' (Invoke-KitFirstSetup -Ctx $c)
     Assert-Equal 1 (Get-SetupCalls $c).Count
     Assert-Equal 'none' (Get-ShortcutState -Ctx $c)
-    $c = New-SetupContext -Answers 'y', 'y', '', '', 'y', ''
+    $c = New-SetupContext -Answers 'y', 'y', '', 'y', ''
     Assert-Equal 'logged-in' (Invoke-KitFirstSetup -Ctx $c)
     Assert-Equal 'ours' (Get-ShortcutState -Ctx $c)
     Assert-Equal 1 (Get-SetupCalls $c).Count
 }
 It 'all yes runs install, sign-in, shortcut and quick start in order' {
-    $c = New-SetupContext -Answers 'y', 'y', '', '', 'y', 'y', 'y'
+    $c = New-SetupContext -Answers 'y', 'y', '', 'y', 'y', 'y'
     Assert-Equal 'done' (Invoke-KitFirstSetup -Ctx $c)
     Assert-Equal 2 (Get-SetupCalls $c).Count
     Assert-Equal 'ours' (Get-ShortcutState -Ctx $c)

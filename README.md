@@ -94,7 +94,7 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치·실행·관
 
 - 키트는 로그인 토큰, API 키, 비밀번호를 **입력받거나 읽거나 저장하지 않습니다.** `GEMINI_API_KEY`는 있는지만 확인합니다.
 - 키트가 직접 인터넷에 접속하는 곳은 진단의 설치·업데이트 서버 연결 확인과, 설치 메뉴의 공식 설치 명령입니다. `agy`가 보내는 데이터는 Google의 약관과 개인정보 정책을 따릅니다.
-- 키트가 저장하는 것: `%LOCALAPPDATA%\AgyOneClickKit` 의 최근 폴더 목록과 PATH 백업. PATH 백업에는 PATH 원본이 들어 있습니다.
+- 키트가 저장하는 것(`%LOCALAPPDATA%\AgyOneClickKit`): 최근 폴더 목록(`recent.txt`), PATH 백업, 화면 쪽지를 봤다는 표시(`guide-seen`), 로그인용 빈 폴더(`login-folder`). PATH 백업에는 PATH 원본이 들어 있습니다. 바탕화면 바로가기는 동의했을 때만 만듭니다.
 - 진단 결과 파일은 문서 폴더에 저장됩니다. 공유하기 전에 열어 확인하세요.
 - `.bat`는 `-ExecutionPolicy Bypass`로 같은 폴더의 `menu.ps1`을 실행합니다. 두 파일 모두 텍스트라서 메모장으로 읽어 볼 수 있습니다.
 - MCP 추가 메뉴는 토큰을 받는 `--env`, `--header` 옵션을 지원하지 않습니다. 이름, 주소, 인자에도 비밀 값을 넣지 마세요.
