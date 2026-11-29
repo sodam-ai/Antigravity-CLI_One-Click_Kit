@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antigravity CLI One-Click Kit (unofficial)</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--fg:#1c2128;--soft:#f4f6f8;--line:#d5dbe1;--link:#0b63c5;--mark:#c25e00}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e4e8ee;--soft:#1b212a;--line:#323b47;--link:#7ab7ff;--mark:#ffae57}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Malgun Gothic","Apple SD Gothic Neo","Segoe UI",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:900px;margin:0 auto;padding:24px 18px 72px}
+h1{font-size:1.75rem;line-height:1.35;margin:.2em 0 .6em}
+h2{font-size:1.35rem;margin:2.4em 0 .7em;padding-bottom:.3em;border-bottom:2px solid var(--line)}
+h3{font-size:1.1rem;margin:1.8em 0 .5em}
+a{color:var(--link)}
+code{font-family:Consolas,"D2Coding",monospace;font-size:.92em;background:var(--soft);padding:.1em .35em;border-radius:4px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+pre code{background:none;padding:0;white-space:pre;word-break:normal;overflow-wrap:normal}
+blockquote{margin:1.2em 0;padding:.4em 18px;border-left:5px solid var(--mark);background:var(--soft);border-radius:0 8px 8px 0}
+.table{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 16px;margin:.8em 0}
+summary{cursor:pointer;font-weight:bold}
+li{margin:.25em 0}
+@media print{main{max-width:none}pre code{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<!-- Generated from README.en.md by tools/Build-ReadmeHtml.ps1. Do not edit by hand. -->
+<main>
+<h1>Antigravity CLI One-Click Kit (unofficial)</h1>
+<p>A <strong>Korean menu</strong> for Windows that helps you install, run and manage Antigravity CLI (<code>agy</code>) by <strong>pressing a number</strong>.</p>
+<p><a href="README.html">한국어</a> · <strong>English</strong> · version <strong>0.9.0 (pre-release)</strong> · document date 2026-11-29</p>
+<p>One-page guides (in Korean): <a href="./START_HERE_KO.txt">START_HERE_KO.txt</a> · when stuck: <a href="./TROUBLESHOOT_KO.txt">TROUBLESHOOT_KO.txt</a> · words used on the <code>agy</code> screen: <a href="./COMMANDS_KO.txt">COMMANDS_KO.txt</a></p>
+<p>The same content comes in two forms: <code>README.en.md</code> (for text editors and GitHub) and <code>README.en.html</code> (double-click to open it in a web browser).</p>
+<h2 id="warn">Read before use</h2>
+<blockquote>
+<ol>
+<li>This kit is <strong>unofficial</strong>. It is not made, endorsed or sponsored by Google, and has no affiliation with Google.
+</li>
+<li><strong>There is a terms-of-service risk.</strong> Google's terms treat access to the service through third-party tools as a breach and say accounts may be suspended. The official FAQ also says that wrapping <code>agy</code> in other applications is not supported under consumer plans. Whether this kit falls under these statements <strong>has not been determined, and no confirmation that it is allowed has been obtained.</strong> Read <a href="#legal-terms">Terms and conditions of the service</a> first.
+</li>
+<li><strong>Antigravity is not available to anyone under 18</strong> (Google's official FAQ).
+</li>
+<li><strong>A real install, sign-in, sign-out and update are not verified.</strong> A real uninstall was checked only once, with an earlier version. See <a href="#verify">Verification status</a>.
+</li>
+<li>The AI <strong>can read and change files in the folder you choose.</strong> Copy important files somewhere else first.
+</li>
+<li>Menu <code>[9]</code> (uninstall) <strong>really deletes files.</strong>
+</li></ol>
+</blockquote>
+<h2 id="toc">Contents</h2>
+<ol>
+<li><a href="#what">What is this (with plain-word meanings)</a>
+</li>
+<li><a href="#prepare">Before you start</a>
+</li>
+<li><a href="#programs">Required programs</a>
+</li>
+<li><a href="#download">How to download</a>
+</li>
+<li><a href="#install">How to install</a>
+</li>
+<li><a href="#quick">Quick start</a>
+</li>
+<li><a href="#run">How to run</a>
+</li>
+<li><a href="#use">How to use</a>
+</li>
+<li><a href="#how">How it works</a>
+</li>
+<li><a href="#commands">Commands</a>
+</li>
+<li><a href="#update">How to update</a>
+</li>
+<li><a href="#uninstall">Uninstall and reinstall</a>
+</li>
+<li><a href="#changes">Summary of changes</a>
+</li>
+<li><a href="#files">Where files and documents are</a>
+</li>
+<li><a href="#workflow">Workflows</a>
+</li>
+<li><a href="#architecture">Architecture</a>
+</li>
+<li><a href="#security">Security and data flow</a>
+</li>
+<li><a href="#trouble">Problems and errors</a>
+</li>
+<li><a href="#faq">Frequently asked questions (FAQ)</a>
+</li>
+<li><a href="#verify">Verification status</a>
+</li>
+<li><a href="#legal">Law, copyright, license and commercial use</a>
+</li></ol>
+<h2 id="what">What is this (with plain-word meanings)</h2>
+<ul>
+<li><strong>Antigravity CLI (<code>agy</code>)</strong> is Google's AI assistant program. You type a request into a black window, and the AI reads and edits files in the folder you chose.
+</li>
+<li><strong>This kit</strong> is not <code>agy</code>. It is a small helper that turns installing and starting <code>agy</code> into a <strong>numbered menu</strong>. The <code>agy</code> program is not included; it is downloaded from Google's official address when you install it.
+</li>
+<li><strong>The menu is in Korean.</strong> This document shows each Korean label together with its English meaning.
+</li></ul>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Plain meaning</th></tr></thead>
+<tbody>
+<tr><td>CLI</td><td>A program you use by typing in a black window instead of clicking</td></tr>
+<tr><td>Terminal, command window</td><td>That black window</td></tr>
+<tr><td><code>.bat</code> file</td><td>A Windows file that runs a fixed list of steps when double-clicked</td></tr>
+<tr><td><code>menu.ps1</code></td><td>The file that holds the Korean menu (readable in Notepad)</td></tr>
+<tr><td>ZIP, extract</td><td>Many files packed into one, and unpacking them again</td></tr>
+<tr><td>PATH</td><td>The list of folders Windows searches when you type only a program name</td></tr>
+<tr><td>Work folder</td><td>The folder the AI works in. The AI can read and change its files</td></tr>
+<tr><td>MCP</td><td>A way to connect outside tools to the AI</td></tr>
+<tr><td>Plugin</td><td>An add-on that gives a program more features</td></tr>
+<tr><td><code>agy\bin</code></td><td>The folder where <code>agy.exe</code> is installed</td></tr>
+</tbody></table></div>
+<p><strong>Why is a folder needed?</strong> Because <code>agy</code> is an AI that works on the files of &quot;the folder it is standing in&quot;. <strong>Installing needs no folder</strong>; only starting a conversation does. If you choose none, the kit creates and uses an empty practice folder, <code>Documents\AntigravityWork</code>.</p>
+<h2 id="prepare">Before you start</h2>
+<div class="table"><table>
+<thead><tr><th>What you need</th><th>Required?</th><th>Without it</th></tr></thead>
+<tbody>
+<tr><td>A Windows PC (64-bit)</td><td>Required</td><td>The kit is Windows only. It does not run on Mac, Linux, phones or tablets.</td></tr>
+<tr><td>Internet connection</td><td>Required</td><td>No install, sign-in, AI conversation or update.</td></tr>
+<tr><td>A Google account (or another sign-in method described in the official docs)</td><td>Required</td><td>You cannot use the AI.</td></tr>
+<tr><td>Age 18 or older</td><td>Required</td><td>Per Google's official FAQ you cannot use Antigravity.</td></tr>
+<tr><td>A web browser</td><td>Needed to sign in</td><td>The Google sign-in page cannot open.</td></tr>
+<tr><td>A backup of important files</td><td>Strongly recommended</td><td>A wrong change by the AI may be hard to undo.</td></tr>
+<tr><td>Administrator rights</td><td>Not needed</td><td>Not applicable. The kit never asks for them.</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>System requirements:</strong> in the official CLI documentation checked on 2026-11-29, no minimum Windows requirements for the CLI were found. This kit was tested on <strong>one Windows 11 PC</strong>. Windows 10, ARM64 and Windows in other display languages are <a href="#verify">not verified</a>.
+</li>
+<li><strong>Prices and limits:</strong> they can change, so they are not copied here. See the <a href="https://antigravity.google/pricing/">official pricing page</a>.
+</li></ul>
+<h2 id="programs">Required programs</h2>
+<div class="table"><table>
+<thead><tr><th>Program</th><th>Install it yourself?</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Windows PowerShell 5.1</td><td>No</td><td>Included in Windows. The kit uses it to show the menu.</td></tr>
+<tr><td>Antigravity CLI (<code>agy</code>)</td><td>Installed with the kit's <code>[1]</code></td><td>Downloaded with Google's official install command.</td></tr>
+<tr><td>A web browser</td><td>Usually already there</td><td>Used for sign-in.</td></tr>
+<tr><td>Node.js, Python, Git</td><td>No</td><td>Not needed to <strong>use</strong> the kit. Git is used only by the developer tests.</td></tr>
+</tbody></table></div>
+<h2 id="download">How to download</h2>
+<p><strong>Current status (2026-11-29):</strong> the GitHub repository <code>sodam-ai/Antigravity-CLI_One-Click_Kit</code> is <strong>private</strong>, and <strong>no files have been put on its Releases page.</strong> For now, use the two files you received from the maker. A developer with access to the repository can build them as described in <a href="#commands">How to build</a>. After a public release, download the same two files from the Releases page.</p>
+<ul>
+<li><code>Antigravity-CLI-One-Click_Kit-0.9.0.zip</code> (the program package)
+</li>
+<li><code>Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256</code> (a value used to check that the file did not change)
+</li></ul>
+<p>Do not use the repository &quot;Download ZIP&quot; button; it also contains developer files. <strong>Do not run files from a source you do not know.</strong></p>
+<p><strong>Check the file (optional, recommended)</strong></p>
+<ol>
+<li>Open the folder that holds the ZIP file.
+</li>
+<li>Click the address bar at the top, type <code>cmd</code> and press Enter.
+</li>
+<li>Type this command and press Enter.
+</li></ol>
+<pre><code>certutil -hashfile Antigravity-CLI-One-Click_Kit-0.9.0.zip SHA256</code></pre>
+<ol>
+<li>The <strong>64-character value</strong> on the second line must be <strong>the same</strong> as the value <strong>before</strong> the file name inside the <code>.sha256</code> file (open it with Notepad). If it differs, do not run it; download it again.
+</li></ol>
+<p>This check only tells you that the file did not change on the way. If the <code>.sha256</code> file was replaced at the same place too, it cannot detect that, so you must trust the source.</p>
+<h2 id="install">How to install</h2>
+<p>There are two steps. <strong>The kit itself needs no installation</strong> (just extract it), and then you <strong>install <code>agy</code></strong> from inside the kit.</p>
+<p><strong>Step 1. Prepare the kit</strong></p>
+<ol>
+<li>Right-click the ZIP file and choose <strong>&quot;Extract All&quot;</strong>. Running it from inside the ZIP does not work.
+</li>
+<li>Check that <code>Antigravity-CLI_One-Click_Kit.bat</code> and <code>menu.ps1</code> are <strong>together</strong> in the extracted folder.
+</li>
+<li>You may move the folder anywhere.
+<ul>
+<li><strong>You can rename</strong> the folder and the <code>.bat</code> file. Do not rename <code>menu.ps1</code>.
+</li>
+<li>Windows may fail to start it from a folder named like <code>%name%</code> or from a path longer than about 260 characters.
+</li></ul>
+</li></ol>
+<p><strong>Step 2. Install <code>agy</code></strong></p>
+<ol>
+<li><strong>Double-click</strong> the <code>.bat</code> file. You may see a warning such as &quot;unknown publisher&quot;. Run it only if you trust the source and have checked the files. On a work PC, ask your administrator first.
+</li>
+<li>On the first screen choose <strong><code>[1] 설치하기</code></strong> (install). Pressing Enter also works. The help screen calls it <code>[1] 설치하기(처음 설정)</code> (first setup).
+</li>
+<li>The kit shows the official command it will run, what will change and the terms address. If you agree, type <code>Y</code>. Any other text, or Enter, cancels.
+</li>
+<li>The official installer shows messages in English. <strong>Do not close the window or press Ctrl+C until it finishes.</strong>
+</li>
+<li>The kit checks the installed file and version itself and tells you the result in Korean.
+</li>
+<li>Then it asks in turn about <strong>sign-in → a desktop shortcut → quick start</strong>. Each one runs only when you type <code>Y</code>, and you can stop at any point.
+</li></ol>
+<p>The official install command the kit runs is the single line below. It downloads Google's script from the internet and <strong>runs it right away</strong>.</p>
+<pre><code>irm https://antigravity.google/cli/install.ps1 | iex</code></pre>
+<h2 id="quick">Quick start</h2>
+<div class="table"><table>
+<thead><tr><th>Step</th><th>What you do</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Extract the ZIP</td><td>A folder appears</td></tr>
+<tr><td>2</td><td>Double-click the <code>.bat</code></td><td>The Korean menu opens</td></tr>
+<tr><td>3</td><td><code>[1]</code> → <code>Y</code></td><td><code>agy</code> is installed</td></tr>
+<tr><td>4</td><td><code>Y</code> → Enter → sign in with Google in the browser → <code>/exit</code> on the <code>agy</code> screen</td><td>It then asks about the shortcut and quick start (anything but <code>Y</code> ends the guide there). Press Enter to return to the menu. The kit does not check whether sign-in succeeded</td></tr>
+<tr><td>5</td><td>From then on, double-click the <code>.bat</code> → <strong>Enter</strong></td><td>When the status is installed and the suggested key is 1, a new AI conversation starts (a broad-folder question or the first screen note may appear once more)</td></tr>
+</tbody></table></div>
+<h2 id="run">How to run</h2>
+<ul>
+<li><strong>Basic:</strong> double-click <code>Antigravity-CLI_One-Click_Kit.bat</code> (or your new name, if you renamed it).
+</li>
+<li><strong>Desktop shortcut:</strong> answer <code>Y</code> during first setup, or use <code>[A]</code> → <code>[S]</code>. It is named <code>안티그래비티 CLI 원클릭 키트</code>.
+</li>
+<li>If you rename or move the folder or the <code>.bat</code>, the shortcut still points at the old place. Start the kit from the new place and use <code>[A]</code> → <code>[S]</code> to fix it. (<code>[A]</code> is shown only when <code>agy</code> is installed.)
+</li>
+<li><strong>Do not use &quot;Run as administrator&quot;.</strong> If you do, the kit recommends a normal run.
+</li>
+<li><strong>To exit:</strong> press <code>0</code>. Esc on the first screen is meant to ask whether to close.
+</li></ul>
+<h2 id="use">How to use</h2>
+<h3>How to choose</h3>
+<ul>
+<li>Press the number (or letter), or move with the ↑↓ arrow keys and press Enter.
+</li>
+<li>At a question that needs <code>Y</code>, <strong>only <code>y</code> or <code>Y</code></strong> continues. Everything else cancels.
+</li>
+<li>Single jamo typed in Korean input mode (for example ㅁ) are meant to select the menu letter on the same key. If a letter key does not respond, switch the input mode or use the arrows. Jamo do not work for <code>Y</code> confirmations.
+</li></ul>
+<h3>First screen (a PC where <code>agy</code> is installed)</h3>
+<p>The text below was produced by running the real menu code in a fake test environment. Version numbers and folders differ per PC. Colors and layout in a real window may differ.</p>
+<pre><code>안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
+상태: 설치됨 · 버전 1.5.19    추천: 1번
+시작 폴더: 문서\AntigravityWork (시작하면 자동 생성)
+─────────────────────────────
+[ 시작하기 ]
+  [1] 바로 시작        위 폴더에서 AI 와 새 대화 (Enter)
+  [2] 이어서 하기      마지막 대화 이어서
+  [3] 폴더 바꿔 시작   폴더를 고른 뒤 시작
+[ 계정 ]
+  [4] 로그인           Google 계정으로 로그인
+  [5] 로그아웃         로그아웃 방법 안내
+[ 관리 ]
+  [6] 업데이트         새 버전으로 바꾸기
+  [7] 문제 진단        문제 찾기와 간단한 복구
+  [8] 도움말           사용법과 쉬운 말 풀이
+  [9] 제거             프로그램만 / 설정까지 지우기
+[ 그 밖 ]
+  [A] 고급 기능        모델 · 플러그인 · 외부 도구
+  [0] 끝내기           창 닫기</code></pre>
+<h3>First screen (before installing)</h3>
+<pre><code>안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
+상태: 설치 안 됨    추천: 1번
+─────────────────────────────
+[ 처음 설정 ]
+  [1] 설치하기         설치부터 차례로 안내 (Enter)
+[ 관리 ]
+  [7] 문제 진단        문제 찾기와 간단한 복구
+  [8] 도움말           사용법과 쉬운 말 풀이
+  [9] 제거             프로그램만 / 설정까지 지우기
+[ 그 밖 ]
+  [0] 끝내기           창 닫기</code></pre>
+<details>
+<summary>Show old screenshots (taken before the menu redesign, so they differ from the current screen)</summary>
+<p><img src="docs/images/main-menu.png" alt="Old first screen" loading="lazy"></p>
+<p><img src="docs/images/help.png" alt="Old help screen" loading="lazy"></p>
+</details>
+<h3>Which menu items appear</h3>
+<div class="table"><table>
+<thead><tr><th>Status on screen</th><th>Meaning</th><th>Items shown</th><th>Suggested</th></tr></thead>
+<tbody>
+<tr><td>설치 안 됨 (not installed)</td><td><code>agy</code> was not found</td><td>1, 7, 8, 9, 0</td><td>1</td></tr>
+<tr><td>설치 파일은 있지만 실행되지 않음 (file exists but does not run)</td><td>The version check failed</td><td>7, 8, 9, 0</td><td>7</td></tr>
+<tr><td>설치됨 · PATH 등록 필요 (installed, PATH needed)</td><td>Installed but not in PATH</td><td>all</td><td>7</td></tr>
+<tr><td>설치됨 (installed)</td><td>Normal</td><td>all</td><td>1</td></tr>
+<tr><td>설치됨(다른 위치) (installed elsewhere)</td><td><code>agy</code> installed another way</td><td>all (6 and 9 only explain and do not proceed)</td><td>1</td></tr>
+</tbody></table></div>
+<h3>Menu items</h3>
+<div class="table"><table>
+<thead><tr><th>Key</th><th>Function</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Quick start (바로 시작)</td><td>New conversation in the start folder. Before installation: first setup</td></tr>
+<tr><td>2</td><td>Continue (이어서 하기)</td><td>Continue the last conversation in that folder</td></tr>
+<tr><td>3</td><td>Start in another folder (폴더 바꿔 시작)</td><td>Pick a folder, then new, continue, or open by conversation ID</td></tr>
+<tr><td>4</td><td>Sign in (로그인)</td><td>Opens <code>agy</code> in the kit's own empty folder (<code>%LOCALAPPDATA%\AgyOneClickKit\login-folder</code>) for Google sign-in</td></tr>
+<tr><td>5</td><td>Sign out (로그아웃)</td><td>Opens <code>agy</code> in the same folder; you type <code>/logout</code>, then <code>/exit</code>. The kit cannot confirm the result, and with an API key <code>/logout</code> may have no effect</td></tr>
+<tr><td>6</td><td>Update (업데이트)</td><td>Runs <code>agy update</code></td></tr>
+<tr><td>7</td><td>Diagnose (문제 진단)</td><td>Checks the installation, repairs with your consent, saves a report</td></tr>
+<tr><td>8</td><td>Help (도움말)</td><td>Order of use, plain words, notes for the <code>agy</code> screen</td></tr>
+<tr><td>9</td><td>Uninstall (제거)</td><td>See <a href="#uninstall">Uninstall and reinstall</a></td></tr>
+<tr><td>A</td><td>Advanced (고급 기능)</td><td>See the table below</td></tr>
+<tr><td>0</td><td>Exit (끝내기)</td><td>Closes the window</td></tr>
+</tbody></table></div>
+<h3>Advanced menu <code>[A]</code></h3>
+<div class="table"><table>
+<thead><tr><th>Key</th><th>Function</th><th>What it runs</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Available models</td><td><code>agy models</code></td></tr>
+<tr><td>2</td><td>Agent list</td><td><code>agy agents</code></td></tr>
+<tr><td>3</td><td>Change log</td><td><code>agy changelog</code></td></tr>
+<tr><td>4</td><td>Installed plugins</td><td><code>agy plugin list</code></td></tr>
+<tr><td>5</td><td>MCP connection list</td><td><code>agy mcp list</code></td></tr>
+<tr><td>6</td><td>Saved conversations and size</td><td><code>agy conversations list</code></td></tr>
+<tr><td>7</td><td>Validate a plugin</td><td><code>agy plugin validate target</code></td></tr>
+<tr><td>8, 9</td><td>Install, remove a plugin</td><td><code>agy plugin install name</code>, <code>agy plugin uninstall name</code></td></tr>
+<tr><td>E, D</td><td>Enable, disable a plugin</td><td><code>agy plugin enable name</code>, <code>agy plugin disable name</code></td></tr>
+<tr><td>I</td><td>Import plugins</td><td><code>agy plugin import</code> (gemini or claude may be added)</td></tr>
+<tr><td>M</td><td>Add an MCP connection</td><td><code>agy mcp add name -- command arguments</code></td></tr>
+<tr><td>R, N, F</td><td>Remove, enable, disable MCP</td><td><code>agy mcp remove name</code>, <code>agy mcp enable name</code>, <code>agy mcp disable name</code></td></tr>
+<tr><td>S</td><td>Desktop shortcut</td><td>Create, delete, or repair an old shortcut</td></tr>
+<tr><td>H</td><td><code>[H]</code> raw <code>agy</code> help</td><td>Shows <code>agy --help</code> with Korean notes added by the kit (based on 1.5.19)</td></tr>
+<tr><td>0</td><td>Back</td><td>Return to the first screen</td></tr>
+</tbody></table></div>
+<ul>
+<li>Items that <strong>change</strong> something (8, 9, E, D, I, M, R, N, F) show the command and run only after <code>Y</code>.
+</li>
+<li>Plugins and MCP can run <strong>code written by other people</strong> on your computer. Use only what you trust.
+</li></ul>
+<h3>Choosing the work folder</h3>
+<ul>
+<li><strong>Folder for <code>[1]</code> quick start:</strong> the most recent folder you chose, otherwise <code>Documents\AntigravityWork</code>. If it does not exist, the kit creates it without asking and tells you in one line.
+</li>
+<li><strong><code>[3]</code>:</strong> choose the default work folder, a recent folder (up to 7 shown), or type a path (<code>P</code>).
+</li></ul>
+<div class="table"><table>
+<thead><tr><th>Chosen folder</th><th>What the kit does</th></tr></thead>
+<tbody>
+<tr><td>Windows system folder</td><td>Will not start</td></tr>
+<tr><td>Drive root, your whole user folder or a folder above it, Program Files, ProgramData</td><td>Warns every time and needs <code>Y</code></td></tr>
+<tr><td>Missing folder, or input that is not a full path</td><td>Will not start</td></tr>
+<tr><td>Any other folder</td><td>Starts</td></tr>
+</tbody></table></div>
+<h3>Using the <code>agy</code> screen</h3>
+<p>The <code>agy</code> screen is in <strong>English</strong>. The kit does not translate it; it shows a short Korean note just before opening it and waits for Enter only the first time for quick start, continue and start in another folder, but every time for sign-in and sign-out (<code>0</code> cancels). Write what you want in everyday language. Good first requests:</p>
+<ul>
+<li>Explain in simple words which files are in this folder.
+</li>
+<li>Without changing any file, summarize this document in three lines.
+</li>
+<li>Explain what you would change first, and change it only after I agree.
+</li></ul>
+<p>When the AI asks to change a file or run a command, allow it <strong>only after you understand it</strong>.</p>
+<h2 id="how">How it works</h2>
+<ol>
+<li>The <code>.bat</code> checks that <code>menu.ps1</code> is next to it and runs it with the PowerShell included in Windows, using its <strong>full path</strong>. It also tells the menu where the <code>.bat</code> is, so a shortcut can be made even after renaming.
+</li>
+<li>The menu <strong>checks the state first</strong>. It looks for <code>%LOCALAPPDATA%\agy\bin\agy.exe</code>, then for another <code>agy.exe</code> in PATH. If one is found, it runs <code>--version</code> to see whether it works. While antivirus software is scanning, this can take up to 20 seconds.
+</li>
+<li>When you pick a number, the kit does that job. It asks for confirmation before installing, changing or deleting something. (Exceptions without a question: creating the kit's own folders and the default work folder, saving the recent-folder list, and a temporary file that Diagnose creates and deletes at once to test whether it can write.)
+</li>
+<li>When <code>agy</code> starts, it uses the <strong>same window</strong>. Meanwhile the kit stops Ctrl+C from closing the kit too. After <code>agy</code> ends, press Enter to return to the menu.
+</li></ol>
+<h2 id="commands">Commands</h2>
+<p>Normal users <strong>do not need to know any commands.</strong> The lists below are for those who want to check.</p>
+<h3>Typed inside the <code>agy</code> screen</h3>
+<div class="table"><table>
+<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>/help</code></td><td>Help for commands and shortcuts</td></tr>
+<tr><td><code>/model</code></td><td>Change the AI model (the choice is kept)</td></tr>
+<tr><td><code>/usage</code></td><td>Show model usage</td></tr>
+<tr><td><code>/logout</code></td><td>Sign out (official description: removes sign-in tokens from secure storage)</td></tr>
+<tr><td><code>/exit</code></td><td>Close the <code>agy</code> screen</td></tr>
+</tbody></table></div>
+<p>For the current list see the <a href="https://antigravity.google/docs/cli/reference/">official CLI reference</a>.</p>
+<h3><code>agy</code> commands the kit runs for you</h3>
+<div class="table"><table>
+<thead><tr><th>When</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>State check</td><td><code>agy --version</code></td></tr>
+<tr><td>Quick start, new conversation</td><td><code>agy</code></td></tr>
+<tr><td>Continue</td><td><code>agy --continue</code></td></tr>
+<tr><td>Open by conversation ID</td><td><code>agy --resume ID</code></td></tr>
+<tr><td>Update</td><td><code>agy update</code></td></tr>
+<tr><td>Advanced menu</td><td>The commands in the <a href="#use">Advanced menu table</a></td></tr>
+</tbody></table></div>
+<p>A conversation ID must start with an English letter or digit, may contain only English letters, digits, <code>-</code> and <code>_</code>, and can be up to 200 characters.</p>
+<h3>Settings and environment variables</h3>
+<p><strong>You do not need to create or edit any settings file or environment variable to use the kit.</strong> The only things you can change are the work folder and the desktop shortcut, both from the menu.</p>
+<div class="table"><table>
+<thead><tr><th>Environment variable</th><th>Used by</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>GEMINI_API_KEY</code></td><td>The kit only checks <strong>whether it exists</strong></td><td>The value is never shown or stored. If it is set, sign-in, sign-out and Diagnose tell you.</td></tr>
+<tr><td><code>AGY_CLI_DISABLE_AUTO_UPDATE</code></td><td><code>agy</code> (not used by the kit)</td><td>According to the official troubleshooting page, setting it to <code>true</code> turns off the automatic update of <code>agy</code>. It is separate from the kit's <code>[6]</code>.</td></tr>
+<tr><td><code>LOCALAPPDATA</code>, <code>USERPROFILE</code>, <code>Path</code>, <code>SystemRoot</code>, <code>ProgramFiles</code>, <code>ProgramData</code>, <code>PROCESSOR_ARCHITECTURE</code></td><td>Read by the kit</td><td>Windows creates these itself. You do not set them.</td></tr>
+</tbody></table></div>
+<p>Do not write API keys into files (such as <code>.env</code>) or into this repository. For API key setup of <code>agy</code>, follow the <a href="https://antigravity.google/docs">official docs</a>.</p>
+<h3>How to test</h3>
+<p>For developers. Only on a PC that has the repository source <strong>and Git installed</strong>. The tests use temporary folders and a fake <code>agy</code>, so they do not really install or uninstall.</p>
+<ol>
+<li>Open the repository folder.
+</li>
+<li>Type <code>powershell</code> in the address bar and press Enter.
+</li>
+<li>Run the command below. It may take one or two minutes.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1</code></pre>
+<ol>
+<li>It passed if the last line shows <code>FAILED: 0</code>. A copy from GitHub does not contain the maker's internal checklist, so <code>SKIPPED: 1</code> may appear and is normal.
+</li></ol>
+<h3>How to build</h3>
+<ol>
+<li>First make sure the tests above show <code>FAILED: 0</code>.
+</li>
+<li>If you edited a README <code>.md</code>, rebuild the HTML.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1</code></pre>
+<ol>
+<li>Build the release ZIP.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1</code></pre>
+<ol>
+<li>Check that a <code>.zip</code> and a <code>.sha256</code> file appear in the <code>dist</code> folder. Only allowed files are included.
+</li></ol>
+<h3>How to release</h3>
+<p><strong>No release is made for now.</strong> The unverified items in <a href="#verify">Verification status</a> and the issue in <a href="#legal">Trademarks and names</a> must be settled first. After that, the order is:</p>
+<ol>
+<li>Change and commit on a work branch. Do not upload straight to <code>main</code>.
+</li>
+<li>Run the tests and the build.
+</li>
+<li>Check that there are no secrets or personal data, then push the branch.
+</li>
+<li>Create a Pull Request on GitHub, review it and merge it into <code>main</code>.
+</li>
+<li>Only if you decide to release, a person creates the Release and attaches the <code>.zip</code> and <code>.sha256</code>. It is never created automatically. Mark a trial version as &quot;pre-release&quot;.
+</li></ol>
+<h3>Developer commands (source folder only, not in the release ZIP)</h3>
+<div class="table"><table>
+<thead><tr><th>Purpose</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>Automated tests</td><td><code>powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1</code></td></tr>
+<tr><td>Normalize file encoding</td><td><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Set-Encoding.ps1</code></td></tr>
+<tr><td>Rebuild the HTML READMEs</td><td><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1</code></td></tr>
+<tr><td>Build the release ZIP</td><td><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1</code></td></tr>
+</tbody></table></div>
+<h2 id="update">How to update</h2>
+<h3>Update <code>agy</code></h3>
+<ol>
+<li>Close every open <code>agy</code> window.
+</li>
+<li>On the first screen press <code>[6]</code>, then <code>Y</code>.
+</li>
+<li>If the version changed, you see &quot;old → new&quot;. If it did not, the kit says <strong>it cannot confirm that you have the latest version</strong>. Check the English messages from <code>agy</code> above.
+</li></ol>
+<p><code>agy</code> also has its own automatic update, which can work separately from this menu. Update an <code>agy</code> installed another way (for example with <code>winget</code>) with that tool.</p>
+<h3>Update the kit</h3>
+<p>Download the new ZIP, <strong>extract it into a new folder</strong> and run the <code>.bat</code> there. Kit records such as recent folders live in <code>%LOCALAPPDATA%\AgyOneClickKit</code>, so they carry over. Fix the shortcut with <code>[A]</code> → <code>[S]</code>. If the old shortcut's target file still exists, the kit will not change it, so delete the old shortcut yourself and create a new one. The kit has no function that updates itself automatically.</p>
+<h2 id="uninstall">Uninstall and reinstall</h2>
+<h3>Steps</h3>
+<ol>
+<li>If you also want to sign out, use <strong><code>[5]</code> first</strong>. <strong>Uninstalling is not signing out.</strong>
+</li>
+<li>Close every <code>agy</code> window and press <code>[9]</code>.
+</li>
+<li>Choose <code>1</code> (program only, default) or <code>2</code> (remove as much as possible).
+</li>
+<li><strong>Read</strong> the lists of what will be deleted and what will be kept.
+</li>
+<li>Stage 1 needs <code>Y</code>. Stage 2 needs the exact Korean phrase <strong><code>전부삭제</code></strong> (&quot;delete all&quot;). If you cannot type Korean, copy it from this page and paste it without extra spaces (pasting into a real window has not been tested). Any other input cancels and nothing is deleted.
+</li>
+<li>Each item shows one result: <code>삭제됨</code> (deleted), <code>원래 없음</code> (was not there), <code>남김</code> (kept), <code>건너뜀</code> (skipped) or <code>실패</code> (failed).
+</li></ol>
+<h3>What gets deleted</h3>
+<p><strong>Deleted items do not go to the Recycle Bin and cannot be brought back.</strong> Stage 2 deletes <strong>everything inside</strong> the <code>.gemini\antigravity-cli</code> folder. Copy anything you need somewhere else first.</p>
+<div class="table"><table>
+<thead><tr><th>Target</th><th>Stage 1: program only</th><th>Stage 2: as much as possible</th></tr></thead>
+<tbody>
+<tr><td><code>%LOCALAPPDATA%\agy\bin\agy.exe</code></td><td>delete</td><td>delete</td></tr>
+<tr><td>Old program copy left by an update (<code>agy.exe.digits.old</code>)</td><td>delete</td><td>delete</td></tr>
+<tr><td>Installer staging file (<code>agy.exe</code> in <code>%LOCALAPPDATA%\antigravity\staging</code>)</td><td>delete</td><td>delete</td></tr>
+<tr><td>The <code>agy</code>, <code>agy\bin</code> and <code>staging</code> folders</td><td>only if empty</td><td>only if empty</td></tr>
+<tr><td>The <code>agy\bin</code> entry in the user PATH</td><td>that entry only</td><td>that entry only</td></tr>
+<tr><td>This kit's desktop shortcut (including one whose target is gone after a rename or move; not one that points at an unplugged drive; a shortcut to a kit that still exists in another folder is kept)</td><td>delete</td><td>delete</td></tr>
+<tr><td><code>.gemini\antigravity-cli</code> (history, settings)</td><td>keep</td><td><strong>delete</strong></td></tr>
+<tr><td>This kit's records</td><td>keep</td><td>delete (PATH backups are kept)</td></tr>
+<tr><td>Everything else in <code>.gemini</code>, shared settings (config), other products' data</td><td>keep</td><td>keep</td></tr>
+<tr><td>Sign-in entry in Windows Credential Manager</td><td>not touched</td><td>not touched</td></tr>
+<tr><td>Terminal startup settings changed during install</td><td>not reverted</td><td>not reverted</td></tr>
+</tbody></table></div>
+<p>Stage 2 warning: if sign-in data was stored <strong>as a file</strong> in the CLI data folder, it is deleted too and you may have to sign in again. Sign-in data stored elsewhere may remain, so do not use uninstall in place of signing out.</p>
+<h3>What remains even after stage 2</h3>
+<p>A &quot;complete wipe&quot; is <strong>not promised.</strong> In the official documentation checked on 2026-11-29, no CLI uninstall procedure was found. The table above is <strong>the scope chosen by this kit</strong>.</p>
+<div class="table"><table>
+<thead><tr><th>What remains</th><th>What you can do yourself</th></tr></thead>
+<tbody>
+<tr><td>Sign-in data</td><td>Sign out with <code>[5]</code> before uninstalling. To check what is left, search Windows for &quot;Credential Manager&quot; (delete only entries you are sure about)</td></tr>
+<tr><td>Terminal startup settings</td><td>Diagnose <code>[7]</code> shows the file and line number of any <code>agy</code> alias (you can run it before uninstalling)</td></tr>
+<tr><td>PATH backups</td><td><code>%LOCALAPPDATA%\AgyOneClickKit\path-backup</code></td></tr>
+<tr><td>Your work folder <code>Documents\AntigravityWork</code></td><td>The kit does not delete it <strong>because it may hold your files.</strong> Check it, then clean it yourself</td></tr>
+<tr><td>Diagnosis reports</td><td><code>agy-diagnose-date-time.txt</code> in your Documents folder</td></tr>
+<tr><td>The kit folder itself</td><td>Delete it yourself when you no longer need it</td></tr>
+</tbody></table></div>
+<h3>Safety rules that stop deletion</h3>
+<ul>
+<li>While <code>agy</code> is running nothing is deleted, and the program is never force-closed.
+</li>
+<li>Nothing outside the kit's fixed list is deleted.
+</li>
+<li>Junctions and symbolic links are not followed.
+</li>
+<li>An <code>agy</code> installed another way (for example <code>winget</code>) is not deleted.
+</li></ul>
+<h3>Reinstall</h3>
+<p>After uninstalling, press <code>[1] 설치하기</code> (install) on the first screen. If you used stage 1, your history and settings are still there.</p>
+<h2 id="changes">Summary of changes</h2>
+<p>No version has been publicly released yet. These are the changes made while building the <strong>0.9.0 pre-release</strong> (all based on saved records dated 2026-11-29). Click a title to open it.</p>
+<details>
+<summary>0.9.0-⑤ Documents: HTML READMEs, law and commercial use</summary>
+<ul>
+<li>Rewrote the README for first-time users and added HTML documents with the same content.
+</li>
+<li>The HTML is generated from the Markdown, and a test checks that both show the same text.
+</li>
+<li>Checked the official terms, FAQ, pricing and brand guidance and expanded the legal and commercial-use section.
+</li>
+<li>Stated clearly that there is no public download page yet, folded away the old screenshots and added the current menu as text.
+</li></ul>
+</details>
+<details>
+<summary>0.9.0-④ Fixed during pre-release checks</summary>
+<ul>
+<li>Says &quot;checking the state&quot; before the first screen appears.
+</li>
+<li>Explains in Korean why a diagnosis report could not be saved.
+</li>
+<li>Hides your user folder path in unexpected error messages too.
+</li>
+<li>Shows a relocated LocalAppData folder in short form.
+</li></ul>
+</details>
+<details>
+<summary>0.9.0-③ Fixed after real use and a mid-way check</summary>
+<ul>
+<li>Creates the default work folder without asking.
+</li>
+<li>Added old program copies left by updates (<code>.old</code>) to the uninstall list.
+</li>
+<li>Fixed uninstall being blocked by read-only files.
+</li>
+<li>No longer deletes a shortcut that points at a disconnected drive.
+</li>
+<li>Rejects an overly long conversation ID with a Korean message.
+</li>
+<li>Added a warning not to close the window during installation.
+</li></ul>
+</details>
+<details>
+<summary>0.9.0-② Run from anywhere, new menu</summary>
+<ul>
+<li>Starts after renaming the folder and <code>.bat</code>, also from folders with special or Korean characters.
+</li>
+<li>Added a one-screen grouped menu, quick start, guided first setup and a desktop shortcut.
+</li>
+<li>Sign-in and sign-out open in the kit's own empty folder.
+</li>
+<li>Shows a short Korean note before the English <code>agy</code> screen opens.
+</li>
+<li>A test now makes sure the kit never asks for administrator rights.
+</li></ul>
+</details>
+<details>
+<summary>0.9.0-① First implementation</summary>
+<ul>
+<li>State check, install, update, start, sign-in and sign-out, diagnosis, two-stage uninstall, advanced menu, help.
+</li>
+<li>PATH is backed up and only the single <code>agy</code> entry is edited.
+</li>
+<li>The kit survives Ctrl+C while <code>agy</code> is running.
+</li>
+<li>Builds a release ZIP with only allowed files, plus a <code>.sha256</code> value.
+</li></ul>
+</details>
+<h2 id="files">Where files and documents are</h2>
+<h3>Inside the release ZIP</h3>
+<div class="table"><table>
+<thead><tr><th>File</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>Antigravity-CLI_One-Click_Kit.bat</code></td><td>Launcher (double-click)</td></tr>
+<tr><td><code>menu.ps1</code></td><td>The menu and every function</td></tr>
+<tr><td><code>START_HERE_KO.txt</code></td><td>One page for first-time users (Korean)</td></tr>
+<tr><td><code>TROUBLESHOOT_KO.txt</code></td><td>When you are stuck (Korean)</td></tr>
+<tr><td><code>COMMANDS_KO.txt</code></td><td>Words used on the <code>agy</code> screen (Korean)</td></tr>
+<tr><td><code>README.md</code>, <code>README.html</code></td><td>Manual (Korean)</td></tr>
+<tr><td><code>README.en.md</code>, <code>README.en.html</code></td><td>Manual (English)</td></tr>
+<tr><td><code>LICENSE</code>, <code>NOTICE</code></td><td>License and notices</td></tr>
+<tr><td><code>docs/images/</code></td><td>Pictures used by the manual</td></tr>
+</tbody></table></div>
+<h3>Only in the source folder</h3>
+<div class="table"><table>
+<thead><tr><th>Location</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>tests/</code></td><td>Automated tests</td></tr>
+<tr><td><code>tools/</code></td><td>Encoding cleanup, HTML README builder, ZIP builder</td></tr>
+<tr><td><code>dist/</code></td><td>Where built ZIP files are placed</td></tr>
+</tbody></table></div>
+<h3>Folder structure</h3>
+<pre><code>repository folder
+├─ Antigravity-CLI_One-Click_Kit.bat   launcher
+├─ menu.ps1                            menu and functions
+├─ README.md / README.html             Korean manual
+├─ README.en.md / README.en.html       English manual
+├─ START_HERE_KO.txt and 2 more        short guides
+├─ LICENSE / NOTICE                    license and notices
+├─ docs/images/                        manual pictures
+├─ tests/                              automated tests
+├─ tools/                              encoding cleanup, HTML and ZIP builders
+└─ dist/                               built ZIP (not uploaded to Git)</code></pre>
+<h3>Created on your PC</h3>
+<div class="table"><table>
+<thead><tr><th>Location</th><th>Content</th><th>Created by</th></tr></thead>
+<tbody>
+<tr><td><code>%LOCALAPPDATA%\agy\bin\agy.exe</code></td><td>The <code>agy</code> program</td><td>Official installer</td></tr>
+<tr><td><code>your user folder\.gemini\antigravity-cli</code></td><td>History, settings</td><td><code>agy</code></td></tr>
+<tr><td>Windows Credential Manager</td><td>Sign-in data (per official docs)</td><td><code>agy</code></td></tr>
+<tr><td><code>%LOCALAPPDATA%\AgyOneClickKit\recent.txt</code></td><td>Recent folders (up to 8)</td><td>Kit</td></tr>
+<tr><td><code>%LOCALAPPDATA%\AgyOneClickKit\path-backup</code></td><td>Original PATH before a change</td><td>Kit</td></tr>
+<tr><td><code>%LOCALAPPDATA%\AgyOneClickKit\guide-seen</code></td><td>Mark that the screen note was seen</td><td>Kit</td></tr>
+<tr><td><code>%LOCALAPPDATA%\AgyOneClickKit\login-folder</code></td><td>Empty folder used for sign-in</td><td>Kit</td></tr>
+<tr><td><code>Documents\AntigravityWork</code></td><td>Default work folder</td><td>Kit (when you use <code>[1]</code> or <code>[2]</code>, or choose the default folder in <code>[3]</code>)</td></tr>
+<tr><td><code>agy-diagnose-date-time.txt</code> in Documents</td><td>Diagnosis report</td><td>Kit (only with consent)</td></tr>
+<tr><td><code>안티그래비티 CLI 원클릭 키트.lnk</code> on the desktop</td><td>Shortcut</td><td>Kit (only with consent)</td></tr>
+</tbody></table></div>
+<p>You can paste <code>%LOCALAPPDATA%</code> into the address bar of Windows File Explorer to open it.</p>
+<h2 id="workflow">Workflows</h2>
+<h3>First time</h3>
+<pre><code>Get the ZIP → (optional) check the hash → extract → double-click .bat
+   → [1] install → Y → official installer
+   → sign in now? Y → Google sign-in in the browser → /exit
+   → make a shortcut? Y or skip
+   → start now? Y → AI conversation</code></pre>
+<h3>Every day</h3>
+<pre><code>Double-click the shortcut (or .bat) → Enter → AI conversation → /exit → Enter → [0] exit</code></pre>
+<h3>When something goes wrong</h3>
+<pre><code>[7] diagnose → read the &quot;해결&quot; (fix) lines → answer Y to a repair if needed
+   → still broken → TROUBLESHOOT_KO.txt → save the report → open and check it, then share</code></pre>
+<h3>When you stop using it</h3>
+<pre><code>[5] sign out → [9] uninstall → 1 or 2 → check the list → Y or 전부삭제 → clean up what remains yourself</code></pre>
+<h2 id="architecture">Architecture</h2>
+<pre><code>You
+  │ double-click
+  ▼
+.bat (English letters only, a small launcher)
+  │ runs Windows PowerShell 5.1 by full path
+  ▼
+menu.ps1 (Korean menu + functions)
+  ├─ state check ──── agy.exe location, version, PATH
+  ├─ install ──────── official install command (separate PowerShell)
+  ├─ run, account, advanced ─ agy.exe (same window)
+  ├─ diagnose ─────── local checks + connection check to 2 servers
+  ├─ uninstall ────── deletes only from a fixed allow list
+  └─ kit records ──── %LOCALAPPDATA%\AgyOneClickKit</code></pre>
+<ul>
+<li><strong>Why two files:</strong> Korean text inside a <code>.bat</code> breaks easily on Windows, so the <code>.bat</code> uses English letters only and the Korean text lives in <code>menu.ps1</code> (UTF-8 with BOM).
+</li>
+<li><strong>Sections of <code>menu.ps1</code>:</strong> context, state detection, PATH, actions (install, update, start, account), diagnosis, shortcut, uninstall, advanced menu, help, screen (UI).
+</li>
+<li><strong>How it is tested:</strong> file locations, input, the process list and the installer can be swapped, so tests use temporary folders and a fake <code>agy.exe</code> instead of the real PC.
+</li>
+<li><strong>There is no server, database, web page or mobile app.</strong> The kit runs only on your PC.
+</li></ul>
+<h2 id="security">Security and data flow</h2>
+<h3>Where data goes</h3>
+<pre><code>[kit] ── connection check (HEAD request) ──▶ antigravity.google, Google update server
+[kit] ── only when installing ────────────▶ downloads and runs the official install script
+[agy] ── conversation, file content etc. ──▶ Google services (Google terms and privacy policy apply)
+[kit] ── records ─────────────────────────▶ stored only on your PC</code></pre>
+<ul>
+<li>The connection check happens only in <strong>Diagnose <code>[7]</code></strong>. It contacts <code>https://antigravity.google/cli/install.ps1</code> and the server that holds <code>agy</code> update information (a <code>run.app</code> address).
+</li>
+<li>The kit's code has no function that sends usage records to the maker.
+</li>
+<li>Network traffic from <strong><code>agy</code> itself</strong>, such as <code>agy update</code>, plugins and MCP, belongs to <code>agy</code> and those tools.
+</li></ul>
+<h3>What the kit protects</h3>
+<ul>
+<li>It <strong>never asks for, reads or stores</strong> sign-in tokens, API keys or passwords. It only checks <strong>whether</strong> <code>GEMINI_API_KEY</code> exists. Note that the official docs say setting this variable alone does not turn on API key sign-in.
+</li>
+<li>It does not ask for administrator rights.
+</li>
+<li>It backs up the original PATH before changing it. If the backup fails, PATH is not changed.
+</li>
+<li>It reads terminal startup files only to report the <strong>file and line number</strong> of an <code>agy</code> alias. It does not print the line and does not edit the file.
+</li></ul>
+<h3>Care when operating</h3>
+<ul>
+<li>When you give the kit to someone, give only the ZIP and <code>.sha256</code> built in <code>dist</code>. Do not copy the whole repository folder to them.
+</li>
+<li>Do not upload <code>.env</code>, keys, certificates, diagnosis reports, <code>CHECKPOINT.md</code> or documents with personal paths to the repository. <code>.gitignore</code> only reduces mistakes and cannot stop everything, so check before uploading.
+</li>
+<li>Before making the repository public, review <a href="#legal">Law and commercial use</a> again. Once public, copies may remain, so it is hard to undo.
+</li>
+<li>If <code>agy</code> or the terms change, the kit and this manual may no longer match. After an update, check with <code>[7]</code> and read the official terms again.
+</li></ul>
+<h3>Risks you should know</h3>
+<div class="table"><table>
+<thead><tr><th>Risk</th><th>Explanation and what to do</th></tr></thead>
+<tbody>
+<tr><td>Official install script</td><td>A script from the internet is run right away. Check that the address is <code>https://antigravity.google/</code> before agreeing.</td></tr>
+<tr><td><code>-ExecutionPolicy Bypass</code></td><td>The <code>.bat</code> runs <code>menu.ps1</code> from the same folder with this setting. Both files are text you can read in Notepad. Run only files from a source you trust.</td></tr>
+<tr><td>AI access to files</td><td>The AI can read and change files in the work folder. Avoid broad folders and keep backups.</td></tr>
+<tr><td>Conversation content</td><td>What you type and file content may be sent to Google. Do not enter passwords, keys, personal data of customers or staff, or company secrets.</td></tr>
+<tr><td>Plugins, MCP</td><td>Code written by others may run. The MCP add menu blocks <code>--env</code>, <code>--header</code>, <code>-e</code> and <code>-H</code> written on their own or joined with <code>=</code>. <strong>It is not a secret filter.</strong> Other forms can pass, so do not put secrets in names, addresses or arguments.</td></tr>
+<tr><td>PATH backups</td><td>They contain your original PATH. Do not share them.</td></tr>
+<tr><td>Diagnosis report</td><td>User name and home path are masked, but <strong>it cannot promise that all personal data is removed.</strong> Open and check it before sharing.</td></tr>
+<tr><td>Screenshots</td><td>Hide your email, codes, tokens and addresses (URLs) on sign-in screens before sending.</td></tr>
+</tbody></table></div>
+<h2 id="trouble">Problems and errors</h2>
+<p>Try <code>[7]</code> Diagnose first. Its marks are <code>[정상]</code> (OK), <code>[주의]</code> (warning), <code>[문제]</code> (problem) and <code>[확인 불가]</code> (unknown).</p>
+<div class="table"><table>
+<thead><tr><th>Symptom</th><th>What to try</th></tr></thead>
+<tbody>
+<tr><td>The window closes at once or shows &quot;Could not run the menu&quot;</td><td>Check that you extracted the ZIP and both files are in the same folder</td></tr>
+<tr><td>&quot;menu.ps1 was not found next to this file.&quot;</td><td>Check that <code>menu.ps1</code> is in the same folder with its name unchanged</td></tr>
+<tr><td>&quot;Windows PowerShell 5.1 was not found&quot;</td><td>Windows PowerShell is missing or elsewhere on this PC. Ask your PC administrator</td></tr>
+<tr><td>Security warning, blocked by antivirus</td><td>Check the source and files and the antivirus block history. If you do not understand why, do not run it</td></tr>
+<tr><td>Scripts are blocked on a work PC</td><td>It may be company policy. Ask your administrator</td></tr>
+<tr><td>It stays on &quot;상태를 확인하는 중&quot; (checking) for a long time</td><td>Antivirus may be scanning. Wait up to about 20 seconds</td></tr>
+<tr><td>The install could not be confirmed</td><td>Check the internet and the English messages, then use <code>[7]</code></td></tr>
+<tr><td>Cannot reach the install server (including proxy error 407)</td><td>Check the internet, proxy, firewall and antivirus</td></tr>
+<tr><td><code>agy</code> is not found in a command window after installing</td><td>Open a <strong>new</strong> command window. In <code>[7]</code> answer <code>Y</code> to repair PATH</td></tr>
+<tr><td>Update is blocked because <code>agy</code> is &quot;running&quot;</td><td>Close all <code>agy</code> windows</td></tr>
+<tr><td>Update stays blocked</td><td>Check the update lock file in <code>[7]</code> (delete it only if updates are really stuck)</td></tr>
+<tr><td>The file exists but does not run</td><td>Check antivirus quarantine → <code>[9]</code> stage 1 → <code>[1]</code></td></tr>
+<tr><td>The sign-in browser does not open</td><td>Set a default browser in Windows. If the <code>agy</code> screen shows an address, paste it into a browser. See the <a href="https://antigravity.google/docs">official docs</a>. Korean details: <a href="./TROUBLESHOOT_KO.txt">TROUBLESHOOT_KO.txt</a></td></tr>
+<tr><td>&quot;예상하지 못한 오류&quot; (unexpected error)</td><td>Run <code>[7]</code> and save the report</td></tr>
+<tr><td>The report cannot be saved</td><td>Check permissions, free space and antivirus for Documents. A photo of the diagnosis screen also works (first hide your user name and personal folder paths if they show)</td></tr>
+<tr><td>Uninstall shows failed or skipped</td><td>Read the reason, close <code>agy</code> windows and use <code>[9]</code> again</td></tr>
+<tr><td>The shortcut does not open</td><td>Start the <code>.bat</code> in its new place, then <code>[A]</code> → <code>[S]</code></td></tr>
+<tr><td>It says another shortcut with the same name exists</td><td>If you do not need it, delete it from the desktop yourself, then <code>[A]</code> → <code>[S]</code></td></tr>
+<tr><td>Letter keys do not respond</td><td>Switch the input mode or use the arrow keys</td></tr>
+<tr><td>A window asks for administrator rights</td><td>The kit does not ask for them. Check the program name and publisher; if unknown, choose &quot;No&quot;</td></tr>
+<tr><td>Korean input is dropped on the <code>agy</code> screen</td><td>It may be a problem of the <code>agy</code> screen that the kit cannot fix. See the <a href="https://github.com/google-antigravity/antigravity-cli/issues">official repository issues</a></td></tr>
+<tr><td>Lines wrap in a narrow window</td><td>Widen the window. Some messages are longer than 80 columns</td></tr>
+<tr><td>Ctrl+C during installation closed the kit</td><td>Start it again and check the state with <code>[7]</code></td></tr>
+</tbody></table></div>
+<p>When asking for help, <strong>never send</strong> passwords, tokens or API keys to anyone.</p>
+<h2 id="faq">Frequently asked questions (FAQ)</h2>
+<h3>Is this made by Google?</h3>
+<p>No. It is an <strong>unofficial</strong> helper made under the name SoDam AI Studio.</p>
+<h3>Does it cost money?</h3>
+<p>The kit files have no fee. Google's plans and limits apply to <code>agy</code> and AI use. See the <a href="https://antigravity.google/pricing/">official pricing page</a>.</p>
+<h3>Is my account safe if I use it?</h3>
+<p><strong>That cannot be promised.</strong> Google's terms name access to the service through third-party tools as a reason to suspend accounts. Whether this kit is covered has not been determined. Read <a href="#legal-terms">Terms and conditions of the service</a>, and if you are unsure, use <code>agy</code> the official way without this kit.</p>
+<h3>Why is a folder needed? I only want to install.</h3>
+<p>Installing needs no folder. When you start a conversation, the AI needs a place to work.</p>
+<h3>Can I rename the folder or files?</h3>
+<p>The folder and <code>.bat</code>, yes. <code>menu.ps1</code>, no. Avoid folders named like <code>%name%</code> and paths longer than about 260 characters.</p>
+<h3>Can I use it without the internet?</h3>
+<p>The menu, help, parts of diagnosis and uninstall open, but install, sign-in, AI conversation and update need the internet.</p>
+<h3>Does it work on a phone or a Mac?</h3>
+<p>This kit is Windows only. For <code>agy</code> on other devices, see the official docs.</p>
+<h3>Does the kit see my password when I sign in?</h3>
+<p>The kit does not ask for passwords. You sign in on the Google screen that <code>agy</code> opens.</p>
+<h3>Does uninstalling sign me out?</h3>
+<p>No. Sign out with <code>[5]</code> first.</p>
+<h3>Can everything be removed without a trace?</h3>
+<p>The kit deletes only its fixed scope. See the table of <a href="#uninstall">what remains</a>.</p>
+<h3>Why is there no option to skip permission prompts?</h3>
+<p>Skipping permission prompts, remote control, microphone sharing, editor integration, sandbox mode and deleting conversations one by one were <strong>left out on purpose</strong>, because they are risky for beginners or do not fit the purpose of the kit. However, stage 2 of <code>[9]</code> uninstall deletes <strong>all conversation history</strong>.</p>
+<h3>May I use it for company work?</h3>
+<p>The license of the kit files and the conditions of Google's service are <strong>separate things</strong>. Read <a href="#legal-commercial">Commercial use</a> and get approval from the responsible team or a lawyer before using it for work.</p>
+<h2 id="verify">Verification status</h2>
+<p>Only the scope marked as checked has been checked.</p>
+<div class="table"><table>
+<thead><tr><th>Item</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>State detection, PATH editing, uninstall rules, menu input, argument passing</td><td>Automated tests (fake <code>agy</code>, temporary folders)</td></tr>
+<tr><td>Text and links match between the Markdown and HTML READMEs</td><td>Automated tests</td></tr>
+<tr><td>PATH registry read/write</td><td>Checked on a test-only registry key</td></tr>
+<tr><td><code>.bat</code> → help → exit (<code>cmd</code>, scripted input)</td><td>Checked</td></tr>
+<tr><td>The kit survives Ctrl+C while a program is running</td><td>Checked with a fake program only (real <code>agy</code> not verified)</td></tr>
+<tr><td>Command and option names of <code>agy</code> 1.5.19</td><td>Checked from its help output</td></tr>
+<tr><td>Start from unusual or Unicode folders and a renamed <code>.bat</code></td><td>Automated tests (one PC, Windows 11, scripted input)</td></tr>
+<tr><td>Double-click from Explorer, Korean text, arrow keys</td><td>Not verified (the user checked only the double-click step, on the menu before the redesign)</td></tr>
+<tr><td>Esc confirmation on the first screen, discarding buffered keys</td><td>Not verified (needs a real window)</td></tr>
+<tr><td>Menu keys in Korean input mode</td><td>Not verified (needs a real window)</td></tr>
+<tr><td>Quick start and continue with the real <code>agy</code></td><td>Not verified</td></tr>
+<tr><td>Guided first setup</td><td>Fake environment only; not verified</td></tr>
+<tr><td>Desktop shortcut</td><td>Temporary folder only; not verified on a real desktop</td></tr>
+<tr><td>Real install</td><td>Not verified</td></tr>
+<tr><td>Real uninstall</td><td>Checked once (2026-11-29, one PC, stage 2, earlier version). An old <code>.old</code> file was left behind and has since been added to the list; <strong>removing it has not been verified for real</strong>. Stage 1 not verified</td></tr>
+<tr><td>Sign-in</td><td>Not verified</td></tr>
+<tr><td>Sign-out</td><td>Not verified</td></tr>
+<tr><td>Update</td><td>Not verified</td></tr>
+<tr><td>Windows 10, ARM64, other Windows versions, other display languages, other PCs, network folders</td><td>Not verified</td></tr>
+<tr><td>Code analysis tool (lint)</td><td>Not run (tool not installed)</td></tr>
+</tbody></table></div>
+<h2 id="legal">Law, copyright, license and commercial use</h2>
+<blockquote>
+<p>This section is <strong>for reference only and is not legal advice.</strong> It gives no legal guarantee. The quotes were checked on the official pages on 2026-11-29; the plain explanations are only an aid. Terms can change, and <strong>the original text prevails.</strong> Get a lawyer's review before using this for work, selling it or distributing it.</p>
+</blockquote>
+<h3>Three different things</h3>
+<div class="table"><table>
+<thead><tr><th>Subject</th><th>Rules that apply</th></tr></thead>
+<tbody>
+<tr><td>① The files of this kit</td><td>Apache License 2.0</td></tr>
+<tr><td>② The <code>agy</code> program</td><td>Google's separate conditions. Not included in the kit</td></tr>
+<tr><td>③ The Antigravity service and AI use</td><td>Google's terms, privacy policy and plan conditions</td></tr>
+</tbody></table></div>
+<p><strong>The license of ① gives no rights at all to ② or ③.</strong></p>
+<h3 id="legal-kit">Copyright and license of this kit</h3>
+<ul>
+<li>Copyright notice: <strong>Copyright 2026 SoDam AI Studio</strong>
+</li>
+<li>License: <a href="./LICENSE">Apache License 2.0</a>. Notice: <a href="./NOTICE">NOTICE</a>
+</li>
+<li>This kit was written with help from AI coding tools. How far work made with AI help is protected by copyright can differ by country and case.
+</li></ul>
+<div class="table"><table>
+<thead><tr><th>Under Apache 2.0 (summary, the original text prevails)</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>Allowed</td><td>Use, copy, change, distribute and <strong>commercial use</strong> (of the kit files only)</td></tr>
+<tr><td>Duties when distributing</td><td>Give a copy of <code>LICENSE</code> / mark changed files with a clear notice / keep existing copyright, patent, trademark and attribution notices / pass on the notices in <code>NOTICE</code></td></tr>
+<tr><td>Patents</td><td>Includes a patent license from contributors, which can end if you start patent litigation (section 3)</td></tr>
+<tr><td>Trademarks</td><td>Gives <strong>no</strong> right to use names or trademarks (section 6)</td></tr>
+<tr><td>Warranty</td><td>Provided <strong>as is</strong>, without warranty (section 7)</td></tr>
+<tr><td>Liability</td><td>Limited as far as the law allows (section 8)</td></tr>
+</tbody></table></div>
+<h3 id="legal-agy">Rights in the <code>agy</code> program</h3>
+<ul>
+<li>The kit <strong>does not contain</strong> the <code>agy</code> program or any part of it. Your PC downloads it directly from Google's official address.
+</li>
+<li>In the <a href="https://github.com/google-antigravity/antigravity-cli">official repository</a> checked on 2026-11-29, <strong>no LICENSE file or license statement was found</strong> (the LICENSE address returned 404). A public repository alone gives no right to copy, change or redistribute.
+</li>
+<li>So <strong>do not put</strong> <code>agy.exe</code> or the install script into the kit, and do not redistribute them.
+</li></ul>
+<h3 id="legal-terms">Terms and conditions of the service</h3>
+<div class="table"><table>
+<thead><tr><th>Topic</th><th>Official text (excerpt)</th><th>Plain meaning</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>Third-party tools</td><td>&quot;Using third party software, tools, or services to access the Service&quot; … &quot;is a breach of this Agreement.&quot;</td><td>Accessing the service with third-party tools breaches the terms</td><td><a href="https://antigravity.google/terms/">Additional Terms, section 6</a></td></tr>
+<tr><td>Consequence</td><td>&quot;Such actions may be grounds for suspension or termination of your Antigravity and/or Gemini CLI accounts.&quot;</td><td>Accounts may be suspended or closed</td><td><a href="https://antigravity.google/terms/">Additional Terms, section 6</a></td></tr>
+<tr><td>Wrapping</td><td>&quot;Wrapping agy inside third-party coding agents or applications, or automating account rotation, is not supported under consumer plans.&quot;</td><td>Consumer plans do not support wrapping <code>agy</code> in third-party tools or apps, or automating account switching</td><td><a href="https://antigravity.google/docs/faq/">Official FAQ</a></td></tr>
+<tr><td>Age</td><td>&quot;Antigravity is unavailable to users under 18.&quot;</td><td>Not available under 18</td><td><a href="https://antigravity.google/docs/faq/">Official FAQ</a></td></tr>
+<tr><td>Responsibility for AI actions</td><td>&quot;You are solely responsible for: (a) the actions and tasks performed by an AI Agent&quot;</td><td>You are responsible for what the AI does</td><td><a href="https://antigravity.google/terms/">Additional Terms, section 4</a></td></tr>
+</tbody></table></div>
+<ul>
+<li>The &quot;wrapping&quot; sentence appears <strong>inside the answer to a question about running without a screen (<code>agy -p</code>) and automating account switching.</strong> This kit does not use <code>agy -p</code>, does not switch accounts, and shows the conversation screen <strong>as it is</strong> (only the version check and <code>[H]</code> help read the output of <code>agy</code>). It does not take or reuse your sign-in data. <strong>That does not mean it is allowed.</strong> The kit is still a third-party program that launches <code>agy</code>, so whether it is covered is for Google to decide, and no confirmation has been obtained.
+</li>
+<li>For using Gemini in a third-party coding agent, the FAQ recommends a <strong>Gemini Enterprise or Google AI Studio API key.</strong> That advice does not mean this kit is allowed.
+</li>
+<li>Besides the Additional Terms, the <a href="https://policies.google.com/terms">Google Terms of Service</a>, the <a href="https://policies.google.com/privacy">Privacy Policy</a> and the <a href="https://policies.google.com/terms/generative-ai/use-policy">Generative AI Prohibited Use Policy</a> may apply. If you use it through your company or Google Cloud, the separate terms accepted by your administrator apply.
+</li>
+<li>If you choose an AI model from a company other than Google, <strong>that model's terms</strong> apply too.
+</li></ul>
+<h3 id="legal-commercial">Commercial use</h3>
+<div class="table"><table>
+<thead><tr><th>Situation</th><th>Assessment</th></tr></thead>
+<tbody>
+<tr><td>Using, changing or distributing the kit <strong>files</strong> commercially</td><td>Possible if you follow Apache 2.0. Check the trademark and name issue below separately</td></tr>
+<tr><td>Selling the kit or putting it into a paid service</td><td>The license allows use of the files, but it <strong>does not solve the third-party tool clause in Google's terms or the trademark rules.</strong> Do not do it without legal review</td></tr>
+<tr><td>Using <code>agy</code> for work</td><td>You must follow Google's terms and your chosen plan. The pricing page has a Business plan through Google Cloud with &quot;Access under Google Cloud Terms of Service&quot;</td></tr>
+<tr><td>Using a consumer Free, Pro or Ultra plan for work</td><td>In the Additional Terms checked, <strong>no dedicated clause allowing or banning this was found.</strong> Do not read that as permission. Pricing page: &quot;Google AI Pro and Ultra plans require a personal Google Account.&quot;</td></tr>
+<tr><td>Google Workspace accounts</td><td>FAQ: &quot;Google Workspace plans don’t currently include Antigravity plans, higher rate limits, or AI credits&quot;</td></tr>
+<tr><td>Using AI output in products or work</td><td>See &quot;AI output&quot; below</td></tr>
+<tr><td>Using it as a business or organization</td><td>The Google Terms of Service (South Korea version, effective 2026-07-30) set, for business users and organizations, <strong>a duty to indemnify Google</strong> and a liability limit (the greater of US$500 or 125% of fees paid in the last 12 months). An authorized person must agree. Check the version that applies to your country</td></tr>
+</tbody></table></div>
+<p><strong>Checklist before using it for work</strong></p>
+<ol>
+<li>Have you read the latest <a href="https://antigravity.google/terms/">Antigravity terms</a>, <a href="https://antigravity.google/docs/faq/">FAQ</a> and <a href="https://antigravity.google/pricing/">pricing</a>?
+</li>
+<li>Do you have the right account and plan for your organization?
+</li>
+<li>Have your organization and legal team approved third-party tools, including this kit?
+</li>
+<li>Is your input free of personal data, customer material, trade secrets and other people's copyrighted work? Do you have the right to enter it?
+</li>
+<li>Does a person review the licenses and possible rights violations of code, text and images made by the AI?
+</li></ol>
+<h3>AI output</h3>
+<ul>
+<li>Google Terms of Service: &quot;Google won’t claim ownership over that content.&quot; This means Google does not claim ownership of generated content. <strong>It does not promise that you gain sole copyright, or that the output does not violate others' rights.</strong>
+</li>
+<li>Prohibited: &quot;using AI-generated content from our services to develop machine learning models or related AI technology&quot;. You may not use content made by Google's AI to develop machine learning models or related AI technology.
+</li>
+<li>The Prohibited Use Policy (revised 2024-12-17) bans misrepresenting where generated content came from (for example claiming it was made only by a human).
+</li>
+<li>AI output can be wrong. It does not replace professional judgment such as legal, medical or financial advice.
+</li></ul>
+<h3>Data and personal information</h3>
+<ul>
+<li>Additional Terms: &quot;We use Interactions to evaluate, develop, and improve Google and Alphabet research, products, services and machine learning technologies.&quot; Data about your interactions is used to evaluate, develop and improve Google and Alphabet research, products, services and <strong>machine learning technologies</strong>.
+</li>
+<li>Additional Terms: &quot;Google employees and contractors may access, view, review and use Interactions.&quot;
+</li>
+<li>You can change collection preferences in the settings screen. The original text adds: &quot;Even when your Telemetry is toggled off, Google still uses your data to provide the service&quot;. The Additional Terms say to email <code>antigravity-support@google.com</code> to request deletion of your data.
+</li>
+<li>If you use it at work or handle other people's personal data, check the laws that apply (in Korea, the Personal Information Protection Act) and company rules <strong>first</strong>.
+</li></ul>
+<h3>Trademarks and names</h3>
+<ul>
+<li>Antigravity, Google and Gemini are trademarks of their owners. Google is a trademark of Google LLC.
+</li>
+<li>This kit does not use Google's logos and has no affiliation, certification, approval or sponsorship from Google.
+</li>
+<li><strong>Known issue:</strong> Google's <a href="https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-talk-about-googles-brand/">brand guidance</a> says &quot;Don’t incorporate Google names or product names into the name of your brand, product, business&quot;, and also says not to shorten, combine or hyphenate trademarked names. The name of this kit and its file names contain &quot;Antigravity&quot;. <strong>Whether to rename it must be reviewed before public distribution or commercial use.</strong> Writing &quot;unofficial&quot; alone does not remove this issue.
+</li></ul>
+<h3>Disclaimer</h3>
+<ul>
+<li>The kit is provided <strong>as is</strong>, without any warranty.
+</li>
+<li>As far as the law allows, you are responsible for file loss, account limits, charges, data exposure and other results of using it.
+</li>
+<li>Nothing here is meant to remove liability that the law does not allow to be limited.
+</li></ul>
+<h3>Official documents</h3>
+<div class="table"><table>
+<thead><tr><th>Document</th><th>Address</th></tr></thead>
+<tbody>
+<tr><td>Official docs</td><td>https://antigravity.google/docs</td></tr>
+<tr><td>Additional terms</td><td>https://antigravity.google/terms/</td></tr>
+<tr><td>FAQ</td><td>https://antigravity.google/docs/faq/</td></tr>
+<tr><td>Pricing</td><td>https://antigravity.google/pricing/</td></tr>
+<tr><td>Troubleshooting</td><td>https://antigravity.google/docs/cli/troubleshooting/</td></tr>
+<tr><td>Google Terms of Service</td><td>https://policies.google.com/terms</td></tr>
+<tr><td>Privacy Policy</td><td>https://policies.google.com/privacy</td></tr>
+<tr><td>Generative AI Prohibited Use Policy</td><td>https://policies.google.com/terms/generative-ai/use-policy</td></tr>
+<tr><td>Apache License 2.0 text</td><td>https://www.apache.org/licenses/LICENSE-2.0</td></tr>
+</tbody></table></div>
+<p><a href="#toc">Back to contents</a></p>
+</main>
+</body>
+</html>
