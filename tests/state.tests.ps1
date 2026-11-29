@@ -4,7 +4,7 @@
     Assert-Equal 'missing' $s.Kind
     Assert-Equal '1' (Get-RecommendedKey -State $s)
 }
-It 'default install with PATH -> version and recommend 2' {
+It 'default install with PATH -> version and recommend 1' {
     $c = New-TestContext
     $d = Get-DefaultFakeDir $c
     $exe = New-FakeAgy $d
@@ -14,7 +14,7 @@ It 'default install with PATH -> version and recommend 2' {
     Assert-Equal '1.5.19' $s.Version
     Assert-Equal $exe $s.Exe
     Assert-True $s.PathRegistered
-    Assert-Equal '2' (Get-RecommendedKey -State $s)
+    Assert-Equal '1' (Get-RecommendedKey -State $s)
 }
 It 'default install without PATH -> recommend 7' {
     $c = New-TestContext
@@ -32,14 +32,14 @@ It 'version failing -> broken, recommend 7' {
     Assert-Equal 'broken' $s.Kind
     Assert-Equal '7' (Get-RecommendedKey -State $s)
 }
-It 'only on search path -> external, recommend 2' {
+It 'only on search path -> external, recommend 1' {
     $ext = Join-Path (New-TestRoot) 'tool dir'
     $exe = New-FakeAgy $ext
     $c = New-TestContext -SearchPath "C:\nothing;`"$ext`";Q:\nodrive;bad|dir"
     $s = Get-AgyState -Ctx $c
     Assert-Equal 'external' $s.Kind
     Assert-Equal $exe $s.Exe
-    Assert-Equal '2' (Get-RecommendedKey -State $s)
+    Assert-Equal '1' (Get-RecommendedKey -State $s)
 }
 It 'default wins over external' {
     $ext = New-TestRoot

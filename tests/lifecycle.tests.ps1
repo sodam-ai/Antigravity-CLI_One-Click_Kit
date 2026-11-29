@@ -113,9 +113,3 @@ It 'update declined -> cancelled' {
     Assert-Equal 'cancelled' (Invoke-KitUpdate -Ctx $c)
     Assert-Equal 0 @(Get-FakeCalls (Get-DefaultFakeDir $c)).Count
 }
-It 'version screen shows location and version' {
-    $c = New-InstalledContext
-    $out = Get-Console { Show-KitVersion -Ctx $c }
-    Assert-True $out.Contains('1.5.19')
-    Assert-True $out.Contains((Get-DefaultAgyPath $c))
-}

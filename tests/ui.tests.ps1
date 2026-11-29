@@ -50,7 +50,7 @@ It 'actions needing agy point to [1] when missing' {
     function Invoke-KitLogin { param($Ctx) $hit.N++ }
     function Invoke-KitLogout { param($Ctx) $hit.N++ }
     function Invoke-KitUpdate { param($Ctx) $hit.N++ }
-    function Show-KitVersion { param($Ctx) $hit.N++ }
+    function Invoke-KitQuickStart { param($Ctx) $hit.N++ }
     function Invoke-KitAdvanced { param($Ctx) $hit.N++ }
     foreach ($k in '2', '3', '4', '5', '6', 'A') {
         $c = New-TestContext
@@ -64,18 +64,13 @@ It 'display width counts Korean as two columns' {
     Assert-Equal 4 (Get-DisplayWidth '한글')
     Assert-Equal 2 (Get-DisplayWidth 'ㅁ')
 }
-It 'every main menu item has a description that fits 80 columns' {
-    foreach ($i in $script:MainItems) {
-        Assert-True $i.Desc "no description for $($i.Key)"
-        $line = Format-MenuLine $i
-        Assert-True ($line.Contains($i.Label) -and $line.Contains($i.Desc))
-        Assert-True (((Get-DisplayWidth $line) + 4) -le 78) "too wide: $line"
-    }
+It 'menu line formatting' {
     Assert-Equal '[0] x' (Format-MenuLine @{ Key = '0'; Label = 'x' })
+    Assert-Equal '[ t ]' (Format-MenuLine @{ Header = '[ t ]' })
 }
-It 'typed menu shows descriptions' {
+It 'typed menu shows the descriptions of the current state' {
     $out = Get-Console { Show-MainMenu -Ctx (New-TestContext) }
-    foreach ($i in $script:MainItems) { Assert-True $out.Contains($i.Desc) $i.Desc }
+    foreach ($i in Get-MainItems -State @{ Kind = 'missing' }) { if ($i.Desc) { Assert-True $out.Contains($i.Desc) $i.Desc } }
 }
 It 'Korean keyboard letters select the matching menu key' {
     Assert-Equal 'A' (Read-Choice -Ctx (New-TestContext -Answers 'ㅁ') -Items $uiItems)

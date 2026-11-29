@@ -184,7 +184,7 @@ function Get-RecommendedKey {
     if ($State.Kind -eq 'missing') { return '1' }
     if ($State.Kind -eq 'broken') { return '7' }
     if ($State.Kind -eq 'default' -and -not $State.PathRegistered) { return '7' }
-    '2'
+    '1'
 }
 
 function Test-PathInside {
@@ -332,7 +332,7 @@ function Invoke-KitInstall {
     if ($state.Kind -ne 'missing') {
         Write-KitLine "이미 설치 파일이 있습니다: $($state.Exe)" 'Yellow'
         Write-KitLine '공식 설치 스크립트는 파일이 있으면 다시 설치하지 않습니다.'
-        $next = switch ($state.Kind) { 'broken' { '7' } 'external' { '2' } default { '5' } }
+        $next = switch ($state.Kind) { 'broken' { '7' } 'external' { '1' } default { '6' } }
         if ($state.Kind -eq 'external') { Write-KitLine '다른 설치 도구로 설치한 것으로 보여 중복 설치를 하지 않습니다.' }
         Write-KitLine "다음: [$next]번" 'Cyan'
         return 'skipped'
@@ -356,7 +356,7 @@ function Invoke-KitInstall {
         Show-Result -Ok $true -Message "설치됐습니다(버전 $($after.Version)). 다만 PATH 등록이 확인되지 않았습니다." -NextKey '7'
         return 'installed-no-path'
     }
-    Show-Result -Ok $true -Message "설치됐습니다(버전 $($after.Version))." -NextKey '2'
+    Show-Result -Ok $true -Message "설치됐습니다(버전 $($after.Version))." -NextKey '4'
     'installed'
 }
 
@@ -372,7 +372,7 @@ function Invoke-KitUpdate {
         return 'blocked'
     }
     if (Test-AgyRunning -Ctx $Ctx) {
-        Show-Problem -Cause 'Antigravity CLI 가 실행 중입니다.' -Fix '열려 있는 agy 창을 모두 닫고 다시 시도하세요.' -NextKey '5'
+        Show-Problem -Cause 'Antigravity CLI 가 실행 중입니다.' -Fix '열려 있는 agy 창을 모두 닫고 다시 시도하세요.' -NextKey '6'
         return 'blocked'
     }
     Write-KitLine "현재 버전: $($state.Version)"
@@ -386,20 +386,11 @@ function Invoke-KitUpdate {
         return 'failed'
     }
     if ($after -ne $state.Version) {
-        Show-Result -Ok $true -Message "새 버전으로 바뀌었습니다: $($state.Version) → $after" -NextKey '2'
+        Show-Result -Ok $true -Message "새 버전으로 바뀌었습니다: $($state.Version) → $after" -NextKey '1'
         return 'updated'
     }
     Write-KitLine "버전 변화 없음($after). 이미 최신인지는 키트가 확인할 수 없습니다. 위의 agy 메시지를 확인하세요." 'Yellow'
     'unchanged'
-}
-
-function Show-KitVersion {
-    param($Ctx)
-    $state = Get-AgyState -Ctx $Ctx
-    Write-KitLine "설치 위치: $($state.Exe)"
-    if ($state.Version) { Write-KitLine "버전: $($state.Version)" 'Green' }
-    else { Show-Problem -Cause '버전을 확인하지 못했습니다.' -Fix '문제 진단을 실행하세요.' -NextKey '7' }
-    Write-KitLine '최신 버전으로 맞추려면 [5] 업데이트를 사용하세요.'
 }
 
 function Resolve-FullFolder {
@@ -569,7 +560,7 @@ function Invoke-KitLogout {
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Start-AgySession $Ctx $state $folder
     Write-KitLine '로그아웃이 됐는지는 키트가 확인할 수 없습니다.' 'Yellow'
-    Write-KitLine '[3] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
+    Write-KitLine '[4] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
     'started'
 }
 #endregion
@@ -789,7 +780,7 @@ function Invoke-KitDiagnose {
     }
     if (@($items | Where-Object { $_.Id -eq 'lock' -and $_.Status -eq 'warn' }).Count) {
         $r = Remove-UpdateLock -Ctx $Ctx
-        if ($r -eq 'removed') { Show-Result -Ok $true -Message '잠금 파일을 삭제했습니다.' -NextKey '5' }
+        if ($r -eq 'removed') { Show-Result -Ok $true -Message '잠금 파일을 삭제했습니다.' -NextKey '6' }
         elseif ($r -eq 'failed') { Show-Result -Ok $false -Message '잠금 파일을 삭제하지 못했습니다.' }
     }
     Write-Host ''
@@ -987,7 +978,7 @@ function Invoke-KitUninstall {
     Write-KitLine '  - Windows 자격 증명 관리자의 로그인 항목 (남아 있으며, 로그아웃한 것이 아닙니다)'
     if ($choice -eq '1') { Write-KitLine '  - CLI 전용 데이터(대화 기록·설정)' }
     Write-KitLine '  - 설치 때 바뀐 터미널 시작 설정은 되돌리지 않습니다.'
-    Write-KitLine '로그아웃도 원하면 취소한 뒤 [4] 로그아웃을 먼저 하세요.'
+    Write-KitLine '로그아웃도 원하면 취소한 뒤 [5] 로그아웃을 먼저 하세요.'
     if ($choice -eq '2') {
         Write-KitLine '주의: CLI 전용 폴더에 로그인 정보가 파일로 저장돼 있었다면 함께 삭제되어 다시 로그인해야 할 수 있습니다.' 'Yellow'
         $ok = Confirm-Phrase $Ctx '전부삭제'
@@ -1116,17 +1107,17 @@ function Show-KitHelp {
     $lines = @(
         'Antigravity CLI 원클릭 키트 (비공식) - 도움말',
         '',
-        '처음 쓰는 순서:  [1] 설치하기 → [3] 로그인 → [2] 시작하기',
+        '처음 쓰는 순서:  [1] 설치하기(처음 설정) → 로그인 → [1] 바로 시작',
         '',
-        '[1] 설치하기  : 공식 설치 명령을 실행합니다.',
-        '[2] 시작하기  : 폴더를 고르고 새 대화를 열거나 이어서 합니다.',
-        '[3] 로그인    : agy 를 켜서 Google 로그인을 진행합니다.',
-        '[4] 로그아웃  : agy 화면에서 /logout 을 입력하도록 안내합니다.',
-        '[5] 업데이트  : agy update 를 실행합니다.',
-        '[6] 버전 확인 : 설치 위치와 버전을 보여 줍니다.',
-        '[7] 문제 진단 : 상태를 점검하고 PATH·업데이트 잠금을 복구합니다.',
-        '[8] 도움말    : 지금 이 화면입니다.',
-        '[9] 제거      : 프로그램만, 또는 CLI 전용 데이터까지 지웁니다.',
+        '[1] 바로 시작      : 첫 화면의 시작 폴더에서 새 대화를 엽니다. (미설치면 설치)',
+        '[2] 이어서 하기    : 같은 폴더의 마지막 대화를 이어서 합니다.',
+        '[3] 폴더 바꿔 시작 : 폴더를 고른 뒤 새 대화·이어서·대화 ID 로 엽니다.',
+        '[4] 로그인         : agy 를 켜서 Google 로그인을 진행합니다.',
+        '[5] 로그아웃       : agy 화면에서 /logout 을 입력하도록 안내합니다.',
+        '[6] 업데이트       : agy update 를 실행합니다.',
+        '[7] 문제 진단      : 설치 위치·버전을 점검하고 PATH·업데이트 잠금을 복구합니다.',
+        '[8] 도움말         : 지금 이 화면입니다.',
+        '[9] 제거           : 프로그램만, 또는 CLI 전용 데이터까지 지웁니다.',
         '[A] 고급 기능 : 모델·플러그인·외부 도구 연결(MCP) 등을 다룹니다.',
         '                agy 원문 도움말(영어)은 고급 기능의 [H] 에 있습니다.',
         '',
@@ -1180,7 +1171,7 @@ function Resolve-MenuKey {
     # The physical key counts only when no character arrived. A composed syllable or another
     # character must never pick an item just because of the key it came from.
     if ($VirtualKey -cmatch '^[A-Z]$' -and -not $t) { $candidates += $VirtualKey }
-    foreach ($c in $candidates) { foreach ($i in $Items) { if ($i.Key -eq $c) { return $i.Key } } }
+    foreach ($c in $candidates) { foreach ($i in $Items) { if ($i.Key -and $i.Key -eq $c) { return $i.Key } } }
     $null
 }
 
@@ -1198,9 +1189,21 @@ function Get-DisplayWidth {
 
 function Format-MenuLine {
     param($Item)
+    if ($Item.Header) { return $Item.Header }
     $line = '[{0}] {1}' -f $Item.Key, $Item.Label
-    if ($Item.Desc) { $line += (' ' * [Math]::Max(2, 14 - (Get-DisplayWidth $Item.Label))) + $Item.Desc }
+    if ($Item.Desc) { $line += (' ' * [Math]::Max(2, 17 - (Get-DisplayWidth $Item.Label))) + $Item.Desc }
     $line
+}
+
+# Next selectable row in the given direction; group titles are skipped and the list wraps.
+function Step-MenuIndex {
+    param($Items, [int]$Index, [int]$Delta)
+    $n = @($Items).Count
+    for ($step = 0; $step -lt $n; $step++) {
+        $Index = ($Index + $Delta + $n) % $n
+        if ($Items[$Index].Key) { break }
+    }
+    $Index
 }
 
 function Clear-KeyBuffer {
@@ -1223,8 +1226,8 @@ function Read-ChoiceTyped {
 
 function Read-ChoiceKeys {
     param($Items, [string]$DefaultKey, [scriptblock]$Header, [switch]$ConfirmEscape)
-    $idx = 0
-    for ($i = 0; $i -lt $Items.Count; $i++) { if ($Items[$i].Key -eq $DefaultKey) { $idx = $i } }
+    $idx = if ($Items[0].Key) { 0 } else { Step-MenuIndex -Items $Items -Index 0 -Delta 1 }
+    for ($i = 0; $i -lt $Items.Count; $i++) { if ($Items[$i].Key -and $Items[$i].Key -eq $DefaultKey) { $idx = $i } }
     # A key pressed while something else was running must not choose an item here.
     Clear-KeyBuffer
     while ($true) {
@@ -1232,14 +1235,15 @@ function Read-ChoiceKeys {
         if ($Header) { & $Header }
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $text = Format-MenuLine $Items[$i]
-            if ($i -eq $idx) { Write-Host "  > $text " -ForegroundColor Black -BackgroundColor Cyan }
+            if ($Items[$i].Header) { Write-Host "  $text" -ForegroundColor Yellow }
+            elseif ($i -eq $idx) { Write-Host "  > $text " -ForegroundColor Black -BackgroundColor Cyan }
             else { Write-Host "    $text" }
         }
         Write-Host ''
         Write-KitLine '↑↓ 로 고르고 Enter, 또는 번호를 바로 누르세요.' 'DarkGray'
         $key = [Console]::ReadKey($true)
-        if ($key.Key -eq 'UpArrow') { $idx = ($idx - 1 + $Items.Count) % $Items.Count }
-        elseif ($key.Key -eq 'DownArrow') { $idx = ($idx + 1) % $Items.Count }
+        if ($key.Key -eq 'UpArrow') { $idx = Step-MenuIndex -Items $Items -Index $idx -Delta -1 }
+        elseif ($key.Key -eq 'DownArrow') { $idx = Step-MenuIndex -Items $Items -Index $idx -Delta 1 }
         elseif ($key.Key -eq 'Enter') { return $Items[$idx].Key }
         elseif ($key.Key -eq 'Escape') {
             if ($ConfirmEscape) { return 'ESC' }
@@ -1260,7 +1264,9 @@ function Read-Choice {
         catch { $Ctx.UseKeys = $false }
     }
     if ($Header) { & $Header }
-    foreach ($i in $Items) { Write-KitLine (Format-MenuLine $i) }
+    foreach ($i in $Items) {
+        if ($i.Header) { Write-KitLine (Format-MenuLine $i) 'Yellow' } else { Write-KitLine ('  ' + (Format-MenuLine $i)) }
+    }
     Write-Host ''
     Read-ChoiceTyped $Ctx $Items
 }
@@ -1305,19 +1311,88 @@ function Show-Problem {
     if ($NextKey) { Write-KitLine "다음: [$NextKey]번" 'Cyan' }
 }
 
-$script:MainItems = @(
-    @{ Key = '1'; Label = '설치하기'; Desc = 'Antigravity CLI 를 내 PC 에 설치' },
-    @{ Key = '2'; Label = '시작하기'; Desc = '폴더를 고르고 AI 와 대화 시작' },
-    @{ Key = '3'; Label = '로그인'; Desc = 'Google 계정으로 로그인' },
-    @{ Key = '4'; Label = '로그아웃'; Desc = '로그아웃 방법을 안내' },
-    @{ Key = '5'; Label = '업데이트'; Desc = '새 버전으로 바꾸기' },
-    @{ Key = '6'; Label = '버전 확인'; Desc = '설치 위치와 버전 보기' },
-    @{ Key = '7'; Label = '문제 진단'; Desc = '문제 찾기와 간단한 복구' },
-    @{ Key = '8'; Label = '도움말'; Desc = '사용 순서와 쉬운 말 풀이' },
-    @{ Key = '9'; Label = '제거'; Desc = '지우기 (지울 목록을 먼저 보여 줌)' },
-    @{ Key = 'A'; Label = '고급 기능'; Desc = '모델, 플러그인, 외부 도구' },
-    @{ Key = '0'; Label = '끝내기'; Desc = '창 닫기' }
-)
+# Items depend on the state. A number keeps its meaning whenever it is shown.
+function Get-MainItems {
+    param($State)
+    $manage = @(
+        @{ Key = '7'; Label = '문제 진단'; Desc = '문제 찾기와 간단한 복구' },
+        @{ Key = '8'; Label = '도움말'; Desc = '사용법과 쉬운 말 풀이' },
+        @{ Key = '9'; Label = '제거'; Desc = '지울 목록을 먼저 보여 줌' }
+    )
+    $exit = @{ Key = '0'; Label = '끝내기'; Desc = '창 닫기' }
+    if ($State.Kind -eq 'missing') {
+        return @(@{ Header = '[ 처음 설정 ]' }, @{ Key = '1'; Label = '설치하기'; Desc = '설치부터 차례로 안내 (Enter)' },
+            @{ Header = '[ 관리 ]' }) + $manage + @(@{ Header = '[ 그 밖 ]' }, $exit)
+    }
+    if ($State.Kind -eq 'broken') {
+        return @(@{ Header = '[ 관리 ]' }) + $manage + @(@{ Header = '[ 그 밖 ]' }, $exit)
+    }
+    @(
+        @{ Header = '[ 시작하기 ]' },
+        @{ Key = '1'; Label = '바로 시작'; Desc = '위 폴더에서 새 대화 (Enter)' },
+        @{ Key = '2'; Label = '이어서 하기'; Desc = '마지막 대화 이어서' },
+        @{ Key = '3'; Label = '폴더 바꿔 시작'; Desc = '폴더를 고른 뒤 시작' },
+        @{ Header = '[ 계정 ]' },
+        @{ Key = '4'; Label = '로그인'; Desc = 'Google 계정으로 로그인' },
+        @{ Key = '5'; Label = '로그아웃'; Desc = '로그아웃 방법 안내' },
+        @{ Header = '[ 관리 ]' },
+        @{ Key = '6'; Label = '업데이트'; Desc = '새 버전으로 바꾸기' }
+    ) + $manage + @(
+        @{ Header = '[ 그 밖 ]' },
+        @{ Key = 'A'; Label = '고급 기능'; Desc = '모델 · 플러그인 · 외부 도구' },
+        $exit
+    )
+}
+
+# Shortens a path for the screen so the user name does not show.
+function Format-ShortPath {
+    param($Ctx, [string]$Path)
+    foreach ($pair in @(@($Ctx.Documents, '문서'), @($Ctx.UserProfile, '내 폴더'))) {
+        $root = $pair[0].TrimEnd('\')
+        if ($Path.TrimEnd('\') -eq $root) { return $pair[1] }
+        if ($Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) { return $pair[1] + $Path.Substring($root.Length) }
+    }
+    $Path
+}
+
+# The folder that "quick start" will use: the newest usable recent folder, else the default one.
+function Get-StartFolder {
+    param($Ctx)
+    foreach ($f in @(Get-RecentFolders -Ctx $Ctx)) {
+        $risk = Get-FolderRisk -Ctx $Ctx -Path $f
+        if ($risk -eq 'ok' -or $risk -eq 'warn') { return @{ Path = $f; Exists = $true; IsDefault = ($f -eq (Get-DefaultWorkDir $Ctx)) } }
+    }
+    $d = Get-DefaultWorkDir $Ctx
+    @{ Path = $d; Exists = [IO.Directory]::Exists($d); IsDefault = $true }
+}
+
+function Limit-DisplayText {
+    param([string]$Text, [int]$Width)
+    if ((Get-DisplayWidth $Text) -le $Width) { return $Text }
+    while ($Text.Length -gt 1 -and (Get-DisplayWidth $Text) -gt ($Width - 2)) { $Text = $Text.Substring(1) }
+    "…$Text"
+}
+
+function Get-MainHeaderLines {
+    param($Ctx, $State, [string]$Recommended)
+    $lines = @(
+        @{ Text = ''; Color = 'Gray' },
+        @{ Text = "안티그래비티 CLI 원클릭 키트 (비공식) · $($script:KitVersion) 시험판"; Color = 'White' },
+        @{ Text = ("상태: {0}    추천: {1}번" -f (Get-StateText $State), $Recommended); Color = 'Cyan' }
+    )
+    if ($State.Kind -eq 'default' -or $State.Kind -eq 'external') {
+        $start = Get-StartFolder -Ctx $Ctx
+        $note = if ($start.Exists) { '' } else { ' (처음 시작할 때 만듭니다)' }
+        $shown = Limit-DisplayText (Format-ShortPath -Ctx $Ctx -Path $start.Path) (62 - (Get-DisplayWidth $note))
+        $lines += @{ Text = "시작 폴더: $shown$note"; Color = 'Cyan' }
+    }
+    foreach ($notice in @(Get-HeaderNotices -Ctx $Ctx)) {
+        # The notice is long, so it is printed one sentence per line.
+        foreach ($part in ($notice -split '(?<=\.) ')) { $lines += @{ Text = $part; Color = 'Yellow' } }
+    }
+    $lines += @{ Text = '─────────────────────────────'; Color = 'DarkGray' }
+    $lines
+}
 
 function Get-StateText {
     param($State)
@@ -1327,7 +1402,7 @@ function Get-StateText {
         'external' { "설치됨(다른 위치) · 버전 $($State.Version)" }
         default {
             $t = "설치됨 · 버전 $($State.Version)"
-            if (-not $State.PathRegistered) { $t += ' · PATH(명령 찾기 목록) 등록 필요' }
+            if (-not $State.PathRegistered) { $t += ' · PATH 등록 필요' }
             $t
         }
     }
@@ -1335,19 +1410,23 @@ function Get-StateText {
 
 function Invoke-MenuKey {
     param($Ctx, [string]$Key)
-    if (@('2', '3', '4', '5', '6', 'A') -contains $Key) {
-        if ((Get-AgyState -Ctx $Ctx).Kind -eq 'missing') {
+    $state = Get-AgyState -Ctx $Ctx
+    $visible = @(Get-MainItems -State $state | ForEach-Object { $_.Key })
+    if ($visible -notcontains $Key) {
+        if ($state.Kind -eq 'missing') {
             Show-Problem -Cause 'Antigravity CLI 가 아직 설치되어 있지 않습니다.' -Fix '먼저 [1] 설치하기를 실행하세요.' -NextKey '1'
-            return
+        } else {
+            Show-Problem -Cause '지금 상태에서는 쓸 수 없는 메뉴입니다.' -Fix '[7] 문제 진단으로 상태를 확인하세요.' -NextKey '7'
         }
+        return
     }
     switch ($Key) {
-        '1' { $null = Invoke-KitInstall -Ctx $Ctx }
-        '2' { $null = Invoke-KitStart -Ctx $Ctx }
-        '3' { $null = Invoke-KitLogin -Ctx $Ctx }
-        '4' { $null = Invoke-KitLogout -Ctx $Ctx }
-        '5' { $null = Invoke-KitUpdate -Ctx $Ctx }
-        '6' { $null = Show-KitVersion -Ctx $Ctx }
+        '1' { if ($state.Kind -eq 'missing') { $null = Invoke-KitInstall -Ctx $Ctx } else { $null = Invoke-KitQuickStart -Ctx $Ctx } }
+        '2' { $null = Invoke-KitQuickStart -Ctx $Ctx -Continue }
+        '3' { $null = Invoke-KitStart -Ctx $Ctx }
+        '4' { $null = Invoke-KitLogin -Ctx $Ctx }
+        '5' { $null = Invoke-KitLogout -Ctx $Ctx }
+        '6' { $null = Invoke-KitUpdate -Ctx $Ctx }
         '7' { $null = Invoke-KitDiagnose -Ctx $Ctx }
         '8' { $null = Show-KitHelp -Ctx $Ctx }
         '9' { $null = Invoke-KitUninstall -Ctx $Ctx }
@@ -1360,14 +1439,9 @@ function Show-MainMenu {
     while ($true) {
         $state = Get-AgyState -Ctx $Ctx
         $recommended = Get-RecommendedKey -State $state
-        $header = {
-            Write-Host ''
-            Write-KitLine "Antigravity CLI 원클릭 키트 (비공식) · $($script:KitVersion) 시험판" 'White'
-            Write-KitLine ("상태: {0}    추천: {1}번" -f (Get-StateText $state), $recommended) 'Cyan'
-            foreach ($notice in @(Get-HeaderNotices -Ctx $Ctx)) { Write-KitLine $notice 'Yellow' }
-            Write-KitLine '─────────────────────────────' 'DarkGray'
-        }
-        $key = Read-Choice -Ctx $Ctx -Items $script:MainItems -DefaultKey $recommended -Header $header -ConfirmEscape
+        $headerLines = @(Get-MainHeaderLines -Ctx $Ctx -State $state -Recommended $recommended)
+        $header = { foreach ($h in $headerLines) { Write-KitLine $h.Text $h.Color } }
+        $key = Read-Choice -Ctx $Ctx -Items @(Get-MainItems -State $state) -DefaultKey $recommended -Header $header -ConfirmEscape
         if ($null -eq $key -or $key -eq '0') { return }
         if ($key -eq 'ESC') {
             if (Confirm-YesNo $Ctx '키트를 끝낼까요?') { return }
