@@ -25,3 +25,108 @@ function Assert-Equal {
     param($Expected, $Actual, [string]$Message = '')
     if ("$Expected" -cne "$Actual") { throw "expected <$Expected> but got <$Actual> $Message" }
 }
+
+$script:TestRoots = @()
+function New-TestRoot {
+    $r = Join-Path $env:TEMP ('agykit-test-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $r | Out-Null
+    $script:TestRoots += $r
+    $r
+}
+
+function New-MemoryPathStore {
+    param($Value = $null, [string]$Kind = 'ExpandString')
+    $state = @{ Exists = ($null -ne $Value); Value = "$Value"; Kind = $Kind; Writes = 0 }
+    @{
+        State = $state
+        Read  = { @{ Exists = $state.Exists; Value = $state.Value; Kind = $state.Kind } }.GetNewClosure()
+        Write = { param($v, $k) $state.Exists = $true; $state.Value = $v; $state.Kind = $k; $state.Writes++ }.GetNewClosure()
+    }
+}
+
+# Root path contains Korean, spaces, &, quote and brackets on purpose.
+function New-TestContext {
+    param([string[]]$Answers = @(), $PathValue = $null, [string]$SearchPath = '')
+    $root = Join-Path (New-TestRoot) "한글 & 'q' [1] (x)"
+    $local = Join-Path $root 'Local'
+    $prof = Join-Path $root 'Users\PC'
+    $docs = Join-Path $prof 'Documents'
+    foreach ($d in $local, $prof, $docs) { [void][IO.Directory]::CreateDirectory($d) }
+    $queue = New-Object System.Collections.Queue
+    foreach ($a in $Answers) { $queue.Enqueue($a) }
+    $log = @{ Installer = 0; Urls = @(); Procs = @() }
+    $ctx = New-KitContext -LocalAppData $local -UserProfile $prof -Documents $docs `
+        -PathStore (New-MemoryPathStore -Value $PathValue) -SearchPath $SearchPath `
+        -GetProcesses { $log.Procs }.GetNewClosure() `
+        -ReadLine { if ($queue.Count -gt 0) { $queue.Dequeue() } else { $null } }.GetNewClosure() `
+        -RunInstaller { $log.Installer++; 0 }.GetNewClosure() `
+        -TestUrl { param($u) $log.Urls += $u; $true }.GetNewClosure()
+    $ctx.Test = @{ Root = $root; Queue = $queue; Log = $log }
+    $ctx
+}
+
+$script:FakeAgyBuild = $null
+function Get-FakeAgyBuild {
+    if ($script:FakeAgyBuild) { return $script:FakeAgyBuild }
+    $code = @'
+using System;
+using System.IO;
+using System.Text;
+public static class FakeAgy {
+    static string Side(string n) { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, n); }
+    static string Read(string n, string d) { return File.Exists(Side(n)) ? File.ReadAllText(Side(n)).Trim() : d; }
+    public static int Main(string[] a) {
+        if (a.Length == 1 && a[0] == "--version") {
+            Console.WriteLine(Read("version.txt", "1.5.19"));
+            return int.Parse(Read("exit.txt", "0"));
+        }
+        var sb = new StringBuilder();
+        foreach (var x in a) sb.Append(x).Append('\n');
+        sb.Append("--END--\n");
+        File.AppendAllText(Side("args.log"), sb.ToString(), new UTF8Encoding(false));
+        File.AppendAllText(Side("cwd.log"), Directory.GetCurrentDirectory() + "\n", new UTF8Encoding(false));
+        if (a.Length > 0 && a[0] == "update") {
+            int ue = int.Parse(Read("update-exit.txt", "0"));
+            if (ue != 0) return ue;
+            if (File.Exists(Side("next-version.txt"))) File.WriteAllText(Side("version.txt"), Read("next-version.txt", ""));
+        }
+        return int.Parse(Read("exit.txt", "0"));
+    }
+}
+'@
+    $dir = New-TestRoot
+    $exe = Join-Path $dir 'agy.exe'
+    Add-Type -TypeDefinition $code -OutputAssembly $exe -OutputType ConsoleApplication
+    $script:FakeAgyBuild = $exe
+    $exe
+}
+
+function New-FakeAgy {
+    param([string]$Dir)
+    [void][IO.Directory]::CreateDirectory($Dir)
+    $dst = Join-Path $Dir 'agy.exe'
+    [IO.File]::Copy((Get-FakeAgyBuild), $dst, $true)
+    $dst
+}
+
+function Set-Side([string]$Dir, [string]$Name, [string]$Value) {
+    [IO.File]::WriteAllText((Join-Path $Dir $Name), $Value)
+}
+
+function Get-DefaultFakeDir($Ctx) { Join-Path $Ctx.LocalAppData 'agy\bin' }
+
+# Returns the recorded invocations as strings "arg|arg|arg".
+function Get-FakeCalls([string]$Dir) {
+    $f = Join-Path $Dir 'args.log'
+    if (-not [IO.File]::Exists($f)) { return @() }
+    $calls = @(); $cur = @()
+    foreach ($line in [IO.File]::ReadAllLines($f, [Text.Encoding]::UTF8)) {
+        if ($line -ceq '--END--') { $calls += ($cur -join '|'); $cur = @() } else { $cur += $line }
+    }
+    $calls
+}
+
+# Captures everything written with Write-Host and normal output.
+function Get-Console([scriptblock]$Body) {
+    ((& $Body) 6>&1 | Out-String -Width 4000)
+}
