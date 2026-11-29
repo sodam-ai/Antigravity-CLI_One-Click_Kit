@@ -1158,8 +1158,9 @@ function Resolve-MenuKey {
         $candidates += $t
         if ($t.Length -eq 1 -and $script:JamoKeys.ContainsKey($t)) { $candidates += $script:JamoKeys[$t] }
     }
-    # The physical key counts only when the typed character is missing or not plain ASCII.
-    if ($VirtualKey -cmatch '^[A-Z]$' -and (-not $t -or $t -match '[^\x00-\x7F]')) { $candidates += $VirtualKey }
+    # The physical key counts only when no character arrived. A composed syllable or another
+    # character must never pick an item just because of the key it came from.
+    if ($VirtualKey -cmatch '^[A-Z]$' -and -not $t) { $candidates += $VirtualKey }
     foreach ($c in $candidates) { foreach ($i in $Items) { if ($i.Key -eq $c) { return $i.Key } } }
     $null
 }

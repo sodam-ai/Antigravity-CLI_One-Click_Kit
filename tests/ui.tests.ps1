@@ -91,6 +91,11 @@ It 'virtual key is used only when the typed character is unusable' {
     }
     Assert-True ($null -eq (Resolve-MenuKey -Items $uiItems -Text 'z' -VirtualKey 'A')) 'a typed letter was overridden'
 }
+It 'a composed Korean syllable or other jamo never selects by physical key' {
+    foreach ($t in '먀', '아', 'ㅋ', 'é') {
+        Assert-True ($null -eq (Resolve-MenuKey -Items $uiItems -Text $t -VirtualKey 'A')) "selected for <$t>"
+    }
+}
 It 'yes/no stays strict for Korean letters' {
     Assert-True (-not (Confirm-YesNo -Ctx (New-TestContext -Answers 'ㅛ') -Prompt 'q'))
 }

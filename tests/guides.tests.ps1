@@ -32,6 +32,15 @@ It 'the launcher failure message points to the Korean guide' {
     $bat = [IO.File]::ReadAllText((Join-Path $script:TestRepo 'Antigravity-CLI_One-Click_Kit.bat'))
     Assert-True $bat.Contains('TROUBLESHOOT_KO.txt')
 }
+It 'READMEs list Esc and key handling as unverified and do not promise arrow behaviour' {
+    $ko = Get-Guide 'README.md'
+    Assert-True ($ko -match '(?m)^\|[^|\r\n]*Esc[^|\r\n]*\|\s*미검증') 'ko table lacks Esc row'
+    Assert-True ($ko -match '(?m)^\|[^|\r\n]*한글 입력 상태[^|\r\n]*\|\s*미검증') 'ko table lacks Korean input row'
+    Assert-True (-not $ko.Contains('상관없이 쓸 수 있습니다')) 'ko states unverified behaviour as fact'
+    $en = Get-Guide 'README.en.md'
+    Assert-True ($en -match '(?m)^\|[^|\r\n]*Esc[^|\r\n]*\|\s*Not verified') 'en table lacks Esc row'
+    Assert-True (-not $en.Contains('Arrow keys always work')) 'en states unverified behaviour as fact'
+}
 It 'both READMEs show the trial version and the troubleshooting guide' {
     foreach ($n in 'README.md', 'README.en.md') {
         $t = Get-Guide $n

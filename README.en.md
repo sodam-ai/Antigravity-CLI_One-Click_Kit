@@ -43,7 +43,7 @@ Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_
 | 9 | Uninstall | See below |
 | A | Advanced | View models, agents, changelog, plugins, MCP servers and conversations; validate, install, uninstall, enable, disable and import plugins; add, remove, enable and disable MCP servers; `[H]` the raw English `agy` help (shown only after a warning, because it lists risky options this kit leaves out) |
 
-Esc on the first screen asks before closing. Keys typed in Korean input mode are mapped to the matching menu letter; this is not verified in a real window. Arrow keys always work.
+Esc on the first screen is meant to ask before closing, and single jamo typed in Korean input mode are meant to select the matching menu letter. Neither is verified in a real window. If a letter key does not respond, switch the input mode or use the arrow keys.
 
 An `agy` installed another way (for example winget) can be started, checked and diagnosed. Update and uninstall it with the tool that installed it.
 
@@ -88,6 +88,8 @@ An `agy` installed another way (for example winget) can be started, checked and 
 | The kit survives Ctrl+C while a program is running | Checked with a fake program only (real `agy` not verified) |
 | Command and option names of `agy` 1.5.19 | Checked from its help output |
 | Double-click from Explorer, Korean text, arrow keys | Not verified |
+| Esc confirmation on the first screen, discarding buffered keys | Not verified (needs a real window) |
+| Menu keys in Korean input mode | Not verified (needs a real window) |
 | Real install | Not verified |
 | Real uninstall | Not verified |
 | Sign-in / sign-out / update | Not verified |
