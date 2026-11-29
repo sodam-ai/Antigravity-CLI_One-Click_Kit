@@ -1092,6 +1092,50 @@ function Write-KitLine {
     Write-Host "  $Text" -ForegroundColor $Color
 }
 
+# Two-set Korean keyboard: the jamo that sits on the same key as each menu letter.
+# Used for choosing menu items only, never for Y confirmations.
+$script:JamoKeys = @{
+    'ㅁ' = 'A'; 'ㅇ' = 'D'; 'ㄷ' = 'E'; 'ㄹ' = 'F'; 'ㅗ' = 'H'
+    'ㅑ' = 'I'; 'ㅡ' = 'M'; 'ㅜ' = 'N'; 'ㅔ' = 'P'; 'ㄱ' = 'R'
+}
+
+function Resolve-MenuKey {
+    param($Items, [string]$Text, [string]$VirtualKey)
+    $t = "$Text".Trim([char[]]@(0, 9, 32))
+    $candidates = @()
+    if ($t) {
+        $candidates += $t
+        if ($t.Length -eq 1 -and $script:JamoKeys.ContainsKey($t)) { $candidates += $script:JamoKeys[$t] }
+    }
+    # The physical key counts only when the typed character is missing or not plain ASCII.
+    if ($VirtualKey -cmatch '^[A-Z]$' -and (-not $t -or $t -match '[^\x00-\x7F]')) { $candidates += $VirtualKey }
+    foreach ($c in $candidates) { foreach ($i in $Items) { if ($i.Key -eq $c) { return $i.Key } } }
+    $null
+}
+
+function Get-DisplayWidth {
+    param([string]$Text)
+    $width = 0
+    foreach ($ch in "$Text".ToCharArray()) {
+        $n = [int]$ch
+        $wide = ($n -ge 0x1100 -and $n -le 0x11FF) -or ($n -ge 0x2E80 -and $n -le 0xA4CF) -or
+                ($n -ge 0xAC00 -and $n -le 0xD7A3) -or ($n -ge 0xF900 -and $n -le 0xFAFF) -or ($n -ge 0xFF00 -and $n -le 0xFF60)
+        $width += if ($wide) { 2 } else { 1 }
+    }
+    $width
+}
+
+function Format-MenuLine {
+    param($Item)
+    $line = '[{0}] {1}' -f $Item.Key, $Item.Label
+    if ($Item.Desc) { $line += (' ' * [Math]::Max(2, 14 - (Get-DisplayWidth $Item.Label))) + $Item.Desc }
+    $line
+}
+
+function Clear-KeyBuffer {
+    try { while ([Console]::KeyAvailable) { [void][Console]::ReadKey($true) } } catch {}
+}
+
 function Read-ChoiceTyped {
     param($Ctx, $Items)
     for ($try = 0; $try -lt 50; $try++) {
@@ -1099,21 +1143,24 @@ function Read-ChoiceTyped {
         $line = & $Ctx.ReadLine
         Write-Host ''
         if ($null -eq $line) { return $null }
-        foreach ($i in $Items) { if ($i.Key -eq "$line".Trim()) { return $i.Key } }
+        $match = Resolve-MenuKey -Items $Items -Text "$line"
+        if ($match) { return $match }
         Write-KitLine '목록에 있는 번호(또는 글자)를 입력해 주세요.' 'Yellow'
     }
     $null
 }
 
 function Read-ChoiceKeys {
-    param($Items, [string]$DefaultKey, [scriptblock]$Header)
+    param($Items, [string]$DefaultKey, [scriptblock]$Header, [switch]$ConfirmEscape)
     $idx = 0
     for ($i = 0; $i -lt $Items.Count; $i++) { if ($Items[$i].Key -eq $DefaultKey) { $idx = $i } }
+    # A key pressed while something else was running must not choose an item here.
+    Clear-KeyBuffer
     while ($true) {
         Clear-Host
         if ($Header) { & $Header }
         for ($i = 0; $i -lt $Items.Count; $i++) {
-            $text = '[{0}] {1}' -f $Items[$i].Key, $Items[$i].Label
+            $text = Format-MenuLine $Items[$i]
             if ($i -eq $idx) { Write-Host "  > $text " -ForegroundColor Black -BackgroundColor Cyan }
             else { Write-Host "    $text" }
         }
@@ -1123,20 +1170,26 @@ function Read-ChoiceKeys {
         if ($key.Key -eq 'UpArrow') { $idx = ($idx - 1 + $Items.Count) % $Items.Count }
         elseif ($key.Key -eq 'DownArrow') { $idx = ($idx + 1) % $Items.Count }
         elseif ($key.Key -eq 'Enter') { return $Items[$idx].Key }
-        elseif ($key.Key -eq 'Escape') { foreach ($i in $Items) { if ($i.Key -eq '0') { return '0' } } }
-        else { foreach ($i in $Items) { if ($i.Key -eq "$($key.KeyChar)") { return $i.Key } } }
+        elseif ($key.Key -eq 'Escape') {
+            if ($ConfirmEscape) { return 'ESC' }
+            foreach ($i in $Items) { if ($i.Key -eq '0') { return '0' } }
+        }
+        else {
+            $match = Resolve-MenuKey -Items $Items -Text "$($key.KeyChar)" -VirtualKey "$($key.Key)"
+            if ($match) { return $match }
+        }
     }
 }
 
 function Read-Choice {
-    param($Ctx, $Items, [string]$DefaultKey, [scriptblock]$Header)
+    param($Ctx, $Items, [string]$DefaultKey, [scriptblock]$Header, [switch]$ConfirmEscape)
     $Items = @($Items)
     if ($Ctx.UseKeys) {
-        try { return Read-ChoiceKeys -Items $Items -DefaultKey $DefaultKey -Header $Header }
+        try { return Read-ChoiceKeys -Items $Items -DefaultKey $DefaultKey -Header $Header -ConfirmEscape:$ConfirmEscape }
         catch { $Ctx.UseKeys = $false }
     }
     if ($Header) { & $Header }
-    foreach ($i in $Items) { Write-KitLine ('[{0}] {1}' -f $i.Key, $i.Label) }
+    foreach ($i in $Items) { Write-KitLine (Format-MenuLine $i) }
     Write-Host ''
     Read-ChoiceTyped $Ctx $Items
 }
@@ -1182,10 +1235,17 @@ function Show-Problem {
 }
 
 $script:MainItems = @(
-    @{ Key = '1'; Label = '설치하기' }, @{ Key = '2'; Label = '시작하기' }, @{ Key = '3'; Label = '로그인' },
-    @{ Key = '4'; Label = '로그아웃' }, @{ Key = '5'; Label = '업데이트' }, @{ Key = '6'; Label = '버전 확인' },
-    @{ Key = '7'; Label = '문제 진단' }, @{ Key = '8'; Label = '도움말' }, @{ Key = '9'; Label = '제거' },
-    @{ Key = 'A'; Label = '고급 기능' }, @{ Key = '0'; Label = '끝내기' }
+    @{ Key = '1'; Label = '설치하기'; Desc = 'Antigravity CLI 를 내 PC 에 설치' },
+    @{ Key = '2'; Label = '시작하기'; Desc = '폴더를 고르고 AI 와 대화 시작' },
+    @{ Key = '3'; Label = '로그인'; Desc = 'Google 계정으로 로그인' },
+    @{ Key = '4'; Label = '로그아웃'; Desc = '로그아웃 방법을 안내' },
+    @{ Key = '5'; Label = '업데이트'; Desc = '새 버전으로 바꾸기' },
+    @{ Key = '6'; Label = '버전 확인'; Desc = '설치 위치와 버전 보기' },
+    @{ Key = '7'; Label = '문제 진단'; Desc = '문제 찾기와 간단한 복구' },
+    @{ Key = '8'; Label = '도움말'; Desc = '사용 순서와 쉬운 말 풀이' },
+    @{ Key = '9'; Label = '제거'; Desc = '지우기 (지울 목록을 먼저 보여 줌)' },
+    @{ Key = 'A'; Label = '고급 기능'; Desc = '모델, 플러그인, 외부 도구' },
+    @{ Key = '0'; Label = '끝내기'; Desc = '창 닫기' }
 )
 
 function Get-StateText {
@@ -1235,8 +1295,12 @@ function Show-MainMenu {
             Write-KitLine ("상태: {0}    추천: {1}번" -f (Get-StateText $state), $recommended) 'Cyan'
             Write-KitLine '─────────────────────────────' 'DarkGray'
         }
-        $key = Read-Choice -Ctx $Ctx -Items $script:MainItems -DefaultKey $recommended -Header $header
+        $key = Read-Choice -Ctx $Ctx -Items $script:MainItems -DefaultKey $recommended -Header $header -ConfirmEscape
         if ($null -eq $key -or $key -eq '0') { return }
+        if ($key -eq 'ESC') {
+            if (Confirm-YesNo $Ctx '키트를 끝낼까요?') { return }
+            continue
+        }
         try { Invoke-MenuKey -Ctx $Ctx -Key $key }
         catch { Show-Problem -Cause "예상하지 못한 오류: $($_.Exception.Message)" -Fix '[7] 문제 진단으로 상태를 확인하세요.' -NextKey '7' }
         Wait-Return $Ctx
