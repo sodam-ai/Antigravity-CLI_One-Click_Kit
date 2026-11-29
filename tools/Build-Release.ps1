@@ -7,7 +7,7 @@ $stage = $null
 try {
     $allow = @(
         'Antigravity-CLI_One-Click_Kit.bat', 'menu.ps1', 'START_HERE_KO.txt', 'TROUBLESHOOT_KO.txt',
-        'COMMANDS_KO.txt', 'README.md', 'README.en.md', 'LICENSE', 'NOTICE'
+        'COMMANDS_KO.txt', 'README.md', 'README.en.md', 'README.html', 'README.en.html', 'LICENSE', 'NOTICE'
     )
     foreach ($readme in 'README.md', 'README.en.md') {
         $text = [IO.File]::ReadAllText((Join-Path $root $readme), [Text.Encoding]::UTF8)
