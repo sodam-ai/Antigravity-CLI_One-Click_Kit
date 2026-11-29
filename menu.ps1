@@ -591,6 +591,24 @@ function Show-LoginFolderProblem {
     Show-Problem -Cause '로그인용 폴더를 안전하게 쓸 수 없습니다(연결 폴더이거나 만들 수 없음).' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'
 }
 
+# Walks a new user from install to the first conversation. Every step still needs its own Y.
+function Invoke-KitFirstSetup {
+    param($Ctx)
+    $installed = Invoke-KitInstall -Ctx $Ctx
+    if ($installed -ne 'installed' -and $installed -ne 'installed-no-path') { return 'install-stopped' }
+    if ($installed -eq 'installed-no-path') { Write-KitLine '나중에 [7] 문제 진단에서 PATH 를 복구하세요. 키트 안에서는 그대로 쓸 수 있습니다.' 'Yellow' }
+    if (-not (Confirm-YesNo $Ctx '이어서 로그인할까요?')) { Write-KitLine '나중에 첫 화면에서 [4] 로그인을 누르세요.' 'Cyan'; return 'installed-only' }
+    if ((Invoke-KitLogin -Ctx $Ctx) -ne 'started') { Write-KitLine '나중에 첫 화면에서 [4] 로그인을 누르세요.' 'Cyan'; return 'installed-only' }
+    if ((Get-ShortcutState -Ctx $Ctx) -eq 'none') {
+        if (-not (Confirm-YesNo $Ctx '바탕화면에 바로가기를 만들까요?')) { Write-KitLine '다음에는 첫 화면에서 [1] 바로 시작을 누르세요.' 'Cyan'; return 'logged-in' }
+        if ((New-KitShortcut -Ctx $Ctx) -eq 'created') { Write-KitLine '바로가기를 만들었습니다. 키트 폴더를 옮기면 다시 만들어야 합니다.' 'Green' }
+        else { Write-KitLine '바로가기를 만들지 못했습니다. [A] 고급 기능에서 다시 시도할 수 있습니다.' 'Yellow' }
+    }
+    if (-not (Confirm-YesNo $Ctx '지금 바로 시작할까요?')) { Write-KitLine '다음에는 첫 화면에서 [1] 바로 시작을 누르세요.' 'Cyan'; return 'logged-in' }
+    if ((Invoke-KitQuickStart -Ctx $Ctx) -ne 'started') { return 'logged-in' }
+    'done'
+}
+
 function Wait-StartConsent {
     param($Ctx)
     $line = Read-Text $Ctx '안내를 읽었으면 Enter (그만두려면 0):'
@@ -1657,7 +1675,7 @@ function Invoke-MenuKey {
         return
     }
     switch ($Key) {
-        '1' { if ($state.Kind -eq 'missing') { $null = Invoke-KitInstall -Ctx $Ctx } else { $null = Invoke-KitQuickStart -Ctx $Ctx } }
+        '1' { if ($state.Kind -eq 'missing') { $null = Invoke-KitFirstSetup -Ctx $Ctx } else { $null = Invoke-KitQuickStart -Ctx $Ctx } }
         '2' { $null = Invoke-KitQuickStart -Ctx $Ctx -Continue }
         '3' { $null = Invoke-KitStart -Ctx $Ctx }
         '4' { $null = Invoke-KitLogin -Ctx $Ctx }
