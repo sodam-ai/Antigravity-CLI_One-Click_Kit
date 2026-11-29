@@ -68,8 +68,10 @@ function New-DefaultContext {
         } `
         -ReadLine { [Console]::ReadLine() } `
         -RunInstaller {
-            & powershell.exe -NoProfile -Command $script:InstallCommand | Out-Host
-            $LASTEXITCODE
+            # Not piped: the installer writes straight to this window, so nothing is held back.
+            $process = [Diagnostics.Process]::Start((Get-InstallerStartInfo))
+            $process.WaitForExit()
+            $process.ExitCode
         } `
         -TestUrl {
             param($u)
@@ -83,6 +85,14 @@ function New-DefaultContext {
         -IsElevated (Test-ProcessElevated) `
         -Desktop ([Environment]::GetFolderPath('DesktopDirectory')) `
         -KitBat ([IO.Path]::Combine($PSScriptRoot, 'Antigravity-CLI_One-Click_Kit.bat'))
+}
+
+function Get-InstallerStartInfo {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = 'powershell.exe'
+    $psi.Arguments = '-NoProfile -Command "' + $script:InstallCommand + '"'
+    $psi.UseShellExecute = $false
+    $psi
 }
 
 # Only reads the current token. The kit never raises its own rights.
@@ -657,12 +667,20 @@ function Invoke-KitLogout {
 #endregion
 
 #region Diagnose
+# 407 means a proxy wants a sign-in, so the server was not really reached.
+function Get-HttpVerdict {
+    param([int]$StatusCode)
+    if ($StatusCode -eq 407) { return 'proxy' }
+    $true
+}
+
 # True: the server answered (any HTTP status). False: it could not be reached.
 # Anything else is re-thrown so the caller shows "unknown".
 function Resolve-UrlError {
     param($Exception)
     if ($Exception -is [Net.WebException]) {
-        if ($Exception.Response -or "$($Exception.Status)" -eq 'ProtocolError') { return $true }
+        if ($Exception.Response) { return Get-HttpVerdict -StatusCode ([int]$Exception.Response.StatusCode) }
+        if ("$($Exception.Status)" -eq 'ProtocolError') { return $true }
         if (@('NameResolutionFailure', 'ConnectFailure', 'Timeout', 'SendFailure', 'ReceiveFailure', 'ProxyNameResolutionFailure') -contains "$($Exception.Status)") { return $false }
     }
     throw $Exception
@@ -681,10 +699,16 @@ function Find-AgyAliases {
     foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
         $dir = [IO.Path]::Combine($Ctx.Documents, $sub)
         if (-not [IO.Directory]::Exists($dir)) { continue }
-        try { $files = [IO.Directory]::GetFiles($dir, '*.ps1') } catch { $unreadable += $dir; continue }
+        # Only the files PowerShell itself loads at start.
+        $files = @('profile.ps1', 'Microsoft.PowerShell_profile.ps1', 'Microsoft.VSCode_profile.ps1', 'Microsoft.PowerShellISE_profile.ps1' |
+            ForEach-Object { [IO.Path]::Combine($dir, $_) } | Where-Object { [IO.File]::Exists($_) })
         foreach ($file in $files) {
             try {
                 if ((New-Object IO.FileInfo($file)).Length -gt 2MB) { $unreadable += $file; continue }
+                $bytes = [IO.File]::ReadAllBytes($file)
+                $hasMark = $bytes.Length -ge 2 -and (($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) -or ($bytes[0] -eq 0xFE -and $bytes[1] -eq 0xFF))
+                # Zero bytes without a byte-order mark: probably UTF-16 that would be misread as clean.
+                if (-not $hasMark -and [Array]::IndexOf($bytes, [byte]0) -ge 0) { $unreadable += $file; continue }
                 $lines = [IO.File]::ReadAllLines($file)
             } catch { $unreadable += $file; continue }
             for ($n = 0; $n -lt $lines.Length; $n++) {
@@ -795,7 +819,12 @@ function Get-KitDiagnosis {
     $urls = $script:InstallCommand.Split(' ')[1], 'https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/windows_amd64.json'
     $status = 'ok'; $detail = '연결됨'
     foreach ($u in $urls) {
-        try { if (-not (& $Ctx.TestUrl $u)) { $status = 'fail'; $detail = "연결 실패(인터넷 연결 문제일 수 있음): $u" } }
+        try {
+            $answer = & $Ctx.TestUrl $u
+            # $true -eq 'proxy' is true in PowerShell, so the type is checked first.
+            if ($answer -is [string] -and $answer -eq 'proxy') { $status = 'fail'; $detail = "프록시 로그인이 필요하다는 응답(407): $u" }
+            elseif (-not $answer) { $status = 'fail'; $detail = "연결 실패(인터넷 연결, 네트워크나 보안 설정 문제일 수 있음): $u" }
+        }
         catch { if ($status -eq 'ok') { $status = 'unknown'; $detail = "확인 실패: $u" } }
     }
     $fix = if ($status -eq 'ok') { '' } else { '인터넷, 프록시, 방화벽, 백신의 차단 기록을 확인하세요.' }
@@ -1547,6 +1576,8 @@ function Confirm-Phrase {
 
 function Wait-Return {
     param($Ctx)
+    # A key pressed while the work was running must not skip past its messages.
+    Clear-KeyBuffer
     [void](Read-Text $Ctx 'Enter 를 누르면 메뉴로 돌아갑니다.')
 }
 

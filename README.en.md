@@ -23,7 +23,9 @@ Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_
 
 ## Quick start
 
-1. Download this repository. If it is a ZIP file, **extract it first.**
+1. From the Releases page download **`Antigravity-CLI-One-Click_Kit-0.9.0.zip`** and its `.sha256` file. Do not use the repository "Download ZIP"; it also contains developer files.
+   - Optional check: run `certutil -hashfile <file>.zip SHA256` and compare it with the `.sha256` value.
+   - **Extract the ZIP first.**
 2. Keep `Antigravity-CLI_One-Click_Kit.bat` and `menu.ps1` **in the same folder.**
 3. Double-click the `.bat` file. Windows may warn about an unknown publisher. Run it only after you have checked the files and trust them.
 4. Choose **[1] install → [3] sign in → [2] start**.
