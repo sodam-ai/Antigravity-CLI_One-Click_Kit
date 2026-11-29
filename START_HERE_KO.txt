@@ -15,6 +15,7 @@
       Antigravity-CLI_One-Click_Kit.bat
       menu.ps1
 3. Antigravity-CLI_One-Click_Kit.bat 을 더블클릭합니다.
+   - 폴더와 .bat 파일은 이름을 바꿔도 됩니다. menu.ps1 이름은 그대로 두세요.
 4. 처음이라면 [1] 설치하기(처음 설정) 를 누릅니다.
       설치 -> 로그인 -> 바로가기 -> 시작을 차례로 물어봅니다.
    다음부터는 첫 화면에서 Enter 한 번(바로 시작)이면 됩니다.

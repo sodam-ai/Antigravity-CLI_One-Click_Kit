@@ -27,6 +27,9 @@ Korean one-page guides: [START_HERE_KO.txt](./START_HERE_KO.txt), [TROUBLESHOOT_
    - Optional check: run `certutil -hashfile <file>.zip SHA256` and compare it with the `.sha256` value.
    - **Extract the ZIP first.**
 2. Keep `Antigravity-CLI_One-Click_Kit.bat` and `menu.ps1` **in the same folder.**
+   - **You can rename** the folder and the `.bat` file. Do not rename `menu.ps1`.
+   - Windows may fail to start it from a folder named like `%name%` or from a path longer than about 260 characters.
+   - After renaming or moving, `[A]` → `[S]` repairs the desktop shortcut.
 3. Double-click the `.bat` file. Windows may warn about an unknown publisher. Run it only after you have checked the files and trust them.
 4. The first time, choose **`1` install (first setup)**. It asks in turn about install, sign-in, a desktop shortcut and starting; each step needs `Y`.
 5. After that, **Enter on the first screen (`1` quick start)** is enough.
@@ -112,6 +115,8 @@ One screen, grouped as start / account / manage / other. The top shows the state
 | Quick start and continue with the real `agy` | Not verified |
 | Guided first setup | Fake environment only; not verified |
 | Desktop shortcut | Temporary folder only; not verified on a real desktop |
+| Start from unusual or Unicode folders and a renamed `.bat` | Automated tests (one PC, Windows 11, scripted input) |
+| Network folders, other Windows display languages, other PCs | Not verified |
 | Real install | Not verified |
 | Real uninstall | Not verified |
 | Sign-in / sign-out / update | Not verified |

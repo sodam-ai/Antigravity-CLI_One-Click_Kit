@@ -1,4 +1,6 @@
-﻿param([switch]$NoMenu)
+﻿param([switch]$NoMenu, [string]$KitBat = '')
+# The launcher passes its own full path, so the .bat file can have any name.
+$script:KitBatArgument = $KitBat
 
 #region Context
 $script:InstallCommand = 'irm https://antigravity.google/cli/install.ps1 | iex'
@@ -65,6 +67,17 @@ function Get-DefaultFolders {
     @{ Documents = $docs; Desktop = (& $usable $Desktop) }
 }
 
+# Anything that is not an existing .bat with a full path falls back to the shipped name.
+function Resolve-KitBatPath {
+    param([string]$Argument, [string]$ScriptRoot)
+    try {
+        if ($Argument -match '^([A-Za-z]:\\|\\\\)' -and [IO.Path]::GetExtension($Argument) -eq '.bat' -and [IO.File]::Exists($Argument)) {
+            return [IO.Path]::GetFullPath($Argument)
+        }
+    } catch {}
+    [IO.Path]::Combine($ScriptRoot, 'Antigravity-CLI_One-Click_Kit.bat')
+}
+
 function New-DefaultContext {
     $folders = Get-DefaultFolders -UserProfile $env:USERPROFILE -Documents ([Environment]::GetFolderPath('MyDocuments')) `
         -Desktop ([Environment]::GetFolderPath('DesktopDirectory'))
@@ -96,7 +109,7 @@ function New-DefaultContext {
         -UseKeys (-not [Console]::IsInputRedirected) `
         -IsElevated (Test-ProcessElevated) `
         -Desktop $folders.Desktop `
-        -KitBat ([IO.Path]::Combine($PSScriptRoot, 'Antigravity-CLI_One-Click_Kit.bat'))
+        -KitBat (Resolve-KitBatPath -Argument $script:KitBatArgument -ScriptRoot $PSScriptRoot)
 }
 
 function Get-InstallerStartInfo {
@@ -626,9 +639,9 @@ function Invoke-KitFirstSetup {
     if ($installed -eq 'installed-no-path') { Write-KitLine '나중에 [7] 문제 진단에서 PATH 를 복구하세요. 키트 안에서는 그대로 쓸 수 있습니다.' 'Yellow' }
     if (-not (Confirm-YesNo $Ctx '이어서 로그인할까요?')) { Write-KitLine '나중에 첫 화면에서 [4] 로그인을 누르세요.' 'Cyan'; return 'installed-only' }
     if ((Invoke-KitLogin -Ctx $Ctx) -ne 'started') { Write-KitLine '나중에 첫 화면에서 [4] 로그인을 누르세요.' 'Cyan'; return 'installed-only' }
-    if ((Get-ShortcutState -Ctx $Ctx) -eq 'none') {
+    if (@('none', 'stale') -contains (Get-ShortcutState -Ctx $Ctx)) {
         if (-not (Confirm-YesNo $Ctx '바탕화면에 바로가기를 만들까요?')) { Write-KitLine '다음에는 첫 화면에서 [1] 바로 시작을 누르세요.' 'Cyan'; return 'logged-in' }
-        if ((New-KitShortcut -Ctx $Ctx) -eq 'created') { Write-KitLine '바로가기를 만들었습니다. 키트 폴더를 옮기면 다시 만들어야 합니다.' 'Green' }
+        if ((New-KitShortcut -Ctx $Ctx) -eq 'created') { Write-KitLine '바로가기를 만들었습니다. 폴더나 .bat 이름을 바꾸면 [A] → [S] 로 고치세요.' 'Green' }
         else { Write-KitLine '바로가기를 만들지 못했습니다. [A] 고급 기능에서 다시 시도할 수 있습니다.' 'Yellow' }
     }
     if (-not (Confirm-YesNo $Ctx '지금 바로 시작할까요?')) { Write-KitLine '다음에는 첫 화면에서 [1] 바로 시작을 누르세요.' 'Cyan'; return 'logged-in' }
@@ -938,15 +951,26 @@ function Get-ShortcutPath {
     [IO.Path]::Combine($Ctx.Desktop, '안티그래비티 CLI 원클릭 키트.lnk')
 }
 
-# 'ours' only when the link points at this kit's .bat file.
+$script:ShortcutMark = 'AgyOneClickKit'
+
+# Shell.Application keeps Unicode. WScript.Shell fails on characters outside the PC's code page.
+function Get-ShortcutItem {
+    param([string]$Path)
+    $folder = (New-Object -ComObject Shell.Application).NameSpace([IO.Path]::GetDirectoryName($Path))
+    $folder.ParseName([IO.Path]::GetFileName($Path)).GetLink
+}
+
+# 'ours': points at this .bat. 'stale': this kit made it, but that .bat is gone (renamed or moved).
 function Get-ShortcutState {
     param($Ctx)
     $path = Get-ShortcutPath -Ctx $Ctx
     if (-not $path -or -not [IO.File]::Exists($path)) { return 'none' }
     try {
-        $target = (New-Object -ComObject WScript.Shell).CreateShortcut($path).TargetPath
+        $link = Get-ShortcutItem -Path $path
+        $target = $link.Path
         if (-not $target) { return 'unknown' }
         if ($Ctx.KitBat -and $target -eq $Ctx.KitBat) { return 'ours' }
+        if ($link.Description -ceq $script:ShortcutMark -and -not [IO.File]::Exists($target)) { return 'stale' }
         'other'
     } catch { 'unknown' }
 }
@@ -960,14 +984,19 @@ function New-KitShortcut {
     }
     $path = Get-ShortcutPath -Ctx $Ctx
     if (-not $path -or -not $Ctx.KitBat -or -not [IO.File]::Exists($Ctx.KitBat) -or -not [IO.Directory]::Exists($Ctx.Desktop)) { return 'failed' }
+    $madeEmpty = $false
     try {
-        $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
-        $link.TargetPath = $Ctx.KitBat
+        # Shell.Application only edits an existing link, so a new one starts as an empty file.
+        if (-not [IO.File]::Exists($path)) { [IO.File]::WriteAllBytes($path, (New-Object byte[] 0)); $madeEmpty = $true }
+        $link = Get-ShortcutItem -Path $path
+        $link.Path = $Ctx.KitBat
         $link.WorkingDirectory = [IO.Path]::GetDirectoryName($Ctx.KitBat)
+        $link.Description = $script:ShortcutMark
         $link.Save()
         if ((Get-ShortcutState -Ctx $Ctx) -eq 'ours') { return 'created' }
-        'failed'
-    } catch { 'failed' }
+    } catch {}
+    if ($madeEmpty) { try { [IO.File]::Delete($path) } catch {} }
+    'failed'
 }
 
 function Remove-KitShortcut {
@@ -997,9 +1026,10 @@ function Invoke-ShortcutMenu {
         Show-Result -Ok ($r -eq 'removed') -Message $(if ($r -eq 'removed') { '바로가기를 지웠습니다.' } else { '바로가기를 지우지 못했습니다.' })
         return
     }
-    if (-not (Confirm-YesNo $Ctx '바탕화면에 바로가기를 만들까요?')) { Write-KitLine '취소했습니다.'; return }
+    $question = if ($state -eq 'stale') { '이름이나 위치가 바뀌기 전의 바로가기가 있습니다. 지금 위치로 고칠까요?' } else { '바탕화면에 바로가기를 만들까요?' }
+    if (-not (Confirm-YesNo $Ctx $question)) { Write-KitLine '취소했습니다.'; return }
     $r = New-KitShortcut -Ctx $Ctx
-    if ($r -eq 'created') { Show-Result -Ok $true -Message '바로가기를 만들었습니다. 키트 폴더를 옮기면 다시 만들어야 합니다.' }
+    if ($r -eq 'created') { Show-Result -Ok $true -Message '바로가기를 만들었습니다. 폴더나 .bat 이름을 바꾸면 [A] → [S] 로 고치세요.' }
     else { Show-Result -Ok $false -Message '바로가기를 만들지 못했습니다.' }
 }
 #endregion
@@ -1036,7 +1066,7 @@ function Get-UninstallPlan {
     $link = Get-ShortcutPath -Ctx $Ctx
     if ($link) {
         $item = New-PlanItem 'shortcut' $link 'shortcut'
-        $item.Exists = (Get-ShortcutState -Ctx $Ctx) -eq 'ours'
+        $item.Exists = @('ours', 'stale') -contains (Get-ShortcutState -Ctx $Ctx)
         $plan += $item
     }
     if ($Stage -eq 2) {
