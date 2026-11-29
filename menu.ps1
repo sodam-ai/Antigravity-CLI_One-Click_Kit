@@ -354,6 +354,176 @@ function Show-KitVersion {
     else { Show-Problem -Cause '버전을 확인하지 못했습니다.' -Fix '문제 진단을 실행하세요.' -NextKey '7' }
     Write-KitLine '최신 버전으로 맞추려면 [5] 업데이트를 사용하세요.'
 }
+
+function Resolve-FullFolder {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path) -or $Path -notmatch '^([A-Za-z]:\\|\\\\)') { return $null }
+    try {
+        $full = [IO.Path]::GetFullPath($Path)
+        if (-not [IO.Directory]::Exists($full)) { return $null }
+        if ($full.Length -gt 3) { $full = $full.TrimEnd('\') }
+        $full
+    } catch { $null }
+}
+
+function Get-FolderRisk {
+    param($Ctx, [string]$Path)
+    $full = Resolve-FullFolder $Path
+    if (-not $full) { return 'invalid' }
+    $p = $full.TrimEnd('\').ToLowerInvariant()
+    $under = { param($root) $r = ([string]$root).TrimEnd('\').ToLowerInvariant(); $r -and ($p -eq $r -or $p.StartsWith("$r\")) }
+    if (& $under $Ctx.WindowsDir) { return 'deny' }
+    if ($p -eq ([IO.Path]::GetPathRoot($full)).TrimEnd('\').ToLowerInvariant()) { return 'warn' }
+    # The home folder itself, or any folder that contains it.
+    $home2 = $Ctx.UserProfile.ToLowerInvariant()
+    if ($home2 -eq $p -or $home2.StartsWith("$p\")) { return 'warn' }
+    foreach ($d in $Ctx.ProgramDirs) { if (& $under $d) { return 'warn' } }
+    'ok'
+}
+
+function Get-DefaultWorkDir($Ctx) { [IO.Path]::Combine($Ctx.Documents, 'AntigravityWork') }
+
+function Get-RecentFolders {
+    param($Ctx)
+    $file = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'recent.txt')
+    if (-not [IO.File]::Exists($file)) { return @() }
+    try { $lines = [IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8) } catch { return @() }
+    @($lines | Where-Object { $_ -and [IO.Directory]::Exists($_) } | Select-Object -First 8)
+}
+
+function Add-RecentFolder {
+    param($Ctx, [string]$Path)
+    try {
+        $dir = Get-KitDataDir $Ctx
+        [void][IO.Directory]::CreateDirectory($dir)
+        $clean = if ($Path.Length -gt 3) { $Path.TrimEnd('\') } else { $Path }
+        $rest = @(Get-RecentFolders -Ctx $Ctx | Where-Object { $_.TrimEnd('\') -ne $clean.TrimEnd('\') })
+        $all = @(@($clean) + $rest | Select-Object -First 8)
+        [IO.File]::WriteAllLines([IO.Path]::Combine($dir, 'recent.txt'), [string[]]$all, (New-Object Text.UTF8Encoding($true)))
+    } catch {}   # The recent list is a convenience only.
+}
+
+function Select-StartFolder {
+    param($Ctx)
+    $default = Get-DefaultWorkDir $Ctx
+    $recent = @(Get-RecentFolders -Ctx $Ctx | Where-Object { $_ -ne $default } | Select-Object -First 7)
+    $items = @(@{ Key = '1'; Label = "기본 작업 폴더 (추천): $default" })
+    for ($i = 0; $i -lt $recent.Count; $i++) { $items += @{ Key = "$($i + 2)"; Label = "최근: $($recent[$i])" } }
+    $items += @{ Key = 'P'; Label = '폴더 경로 직접 입력' }
+    $items += @{ Key = '0'; Label = '취소' }
+    $key = Read-Choice -Ctx $Ctx -Items $items -DefaultKey '1' -Header {
+        Write-Host ''
+        Write-KitLine '어느 폴더에서 작업할까요? AI 는 이 폴더의 파일을 읽고 바꿀 수 있습니다.' 'White'
+    }
+    if ($null -eq $key -or $key -eq '0') { return $null }
+    if ($key -eq '1') {
+        if (-not [IO.Directory]::Exists($default)) {
+            if (-not (Confirm-YesNo $Ctx "폴더를 새로 만들까요? $default")) { return $null }
+            [void][IO.Directory]::CreateDirectory($default)
+        }
+        $path = $default
+    } elseif ($key -eq 'P') {
+        $path = "$(Read-Text $Ctx '폴더 경로를 붙여 넣고 Enter:')".Trim().Trim('"')
+    } else {
+        $path = $recent[[int]$key - 2]
+    }
+    $risk = Get-FolderRisk -Ctx $Ctx -Path $path
+    if ($risk -eq 'invalid') { Show-Problem -Cause '존재하는 폴더의 전체 경로가 아닙니다.' -Fix '예: D:\작업\내폴더'; return $null }
+    if ($risk -eq 'deny') { Show-Problem -Cause 'Windows 시스템 폴더입니다.' -Fix '다른 작업 폴더를 고르세요.'; return $null }
+    if ($risk -eq 'warn') {
+        Write-KitLine '주의: 범위가 아주 넓거나 중요한 폴더입니다. AI 가 이 안의 많은 파일을 읽고 바꿀 수 있습니다.' 'Yellow'
+        if (-not (Confirm-YesNo $Ctx '그래도 이 폴더에서 시작할까요?')) { return $null }
+    }
+    $full = Resolve-FullFolder $path
+    Add-RecentFolder -Ctx $Ctx -Path $full
+    $full
+}
+
+function Test-ConversationId {
+    param([string]$Id)
+    $Id -match '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+}
+
+function Get-LaunchableState {
+    param($Ctx)
+    $state = Get-AgyState -Ctx $Ctx
+    if ($state.Kind -eq 'default' -or $state.Kind -eq 'external') { return $state }
+    Show-Problem -Cause 'Antigravity CLI 를 실행할 수 없는 상태입니다.' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'
+    $null
+}
+
+function Start-AgySession {
+    param($Ctx, $State, [string]$Folder, [string[]]$Arguments = @())
+    Write-KitLine "시작 폴더: $Folder" 'Cyan'
+    Invoke-Agy -Ctx $Ctx -Exe $State.Exe -Arguments $Arguments -WorkingDirectory $Folder
+    if ($script:LastAgyExit -ne 0) { Write-KitLine "agy 가 종료 코드 $($script:LastAgyExit) 로 끝났습니다. 문제가 있으면 [7] 진단을 사용하세요." 'Yellow' }
+}
+
+function Invoke-KitStart {
+    param($Ctx)
+    $state = Get-LaunchableState $Ctx
+    if (-not $state) { return 'blocked' }
+    $folder = Select-StartFolder $Ctx
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $items = @(@{ Key = '1'; Label = '새 대화' }, @{ Key = '2'; Label = '이 폴더의 마지막 대화 이어하기' },
+        @{ Key = '3'; Label = '대화 ID 로 열기' }, @{ Key = '0'; Label = '취소' })
+    $mode = Read-Choice -Ctx $Ctx -Items $items -DefaultKey '1' -Header { Write-Host ''; Write-KitLine '어떻게 시작할까요?' 'White' }
+    $arguments = @()
+    if ($mode -eq '2') { $arguments = @('--continue') }
+    elseif ($mode -eq '3') {
+        $id = "$(Read-Text $Ctx '대화 ID 를 입력하세요 (ID 는 [A] 고급 기능의 대화 목록에서 확인):')".Trim()
+        if (-not (Test-ConversationId $id)) { Show-Problem -Cause '대화 ID 형식이 아닙니다.' -Fix '영문, 숫자, - , _ 만 쓸 수 있습니다.'; return 'cancelled' }
+        $arguments = @('--resume', $id)
+    } elseif ($mode -ne '1') { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Start-AgySession $Ctx $state $folder $arguments
+    'started'
+}
+
+function Wait-StartConsent {
+    param($Ctx)
+    $line = Read-Text $Ctx '안내를 읽었으면 Enter (그만두려면 0):'
+    ($null -ne $line) -and ("$line".Trim() -ne '0')
+}
+
+function Invoke-KitLogin {
+    param($Ctx)
+    $state = Get-LaunchableState $Ctx
+    if (-not $state) { return 'blocked' }
+    Write-Host ''
+    Write-KitLine '로그인 안내 (Google 계정)' 'White'
+    Write-KitLine 'agy 를 켜면 저장된 로그인을 먼저 확인합니다. 없으면 브라우저가 열려 Google 로그인을 안내합니다.'
+    Write-KitLine '브라우저에서 로그인을 마친 뒤 이 창으로 돌아오세요. 끝낼 때는 /exit 를 입력합니다.'
+    Write-KitLine 'API 키나 회사(Google Cloud) 계정은 공식 문서를 보세요: https://antigravity.google/docs'
+    Write-KitLine '이 키트는 비밀번호나 키를 입력받지 않습니다.'
+    if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수가 설정돼 있습니다(값은 읽어 표시하지 않습니다).' 'Yellow' }
+    if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $folder = Select-StartFolder $Ctx
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Start-AgySession $Ctx $state $folder
+    'started'
+}
+
+function Invoke-KitLogout {
+    param($Ctx)
+    $state = Get-LaunchableState $Ctx
+    if (-not $state) { return 'blocked' }
+    Write-Host ''
+    Write-KitLine '┌─ 로그아웃 따라 하기 ─────────────────────┐' 'Cyan'
+    Write-KitLine '  1. agy 화면이 열리면   /logout   을 입력하고 Enter' 'White'
+    Write-KitLine '  2. 끝나면              /exit     를 입력하고 Enter' 'White'
+    Write-KitLine '└───────────────────────────────────┘' 'Cyan'
+    Write-KitLine '새 화면이 이 안내를 가릴 수 있으니 두 명령을 기억해 두세요.'
+    if ($env:GEMINI_API_KEY) {
+        Write-KitLine '주의: GEMINI_API_KEY 환경 변수가 설정돼 있습니다. API 키 방식에서는 /logout 이 효과가 없습니다.' 'Yellow'
+    }
+    if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $folder = Select-StartFolder $Ctx
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Start-AgySession $Ctx $state $folder
+    Write-KitLine '로그아웃이 됐는지는 키트가 확인할 수 없습니다.' 'Yellow'
+    Write-KitLine '[3] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
+    'started'
+}
 #endregion
 
 #region UI
