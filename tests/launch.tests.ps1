@@ -2,6 +2,9 @@
     param([string[]]$Answers = @())
     $c = New-TestContext -Answers $Answers
     [void](New-FakeAgy (Get-DefaultFakeDir $c))
+    # The first-run note has its own tests; here it has already been seen.
+    [void][IO.Directory]::CreateDirectory((Join-Path $c.LocalAppData 'AgyOneClickKit'))
+    Set-Side (Join-Path $c.LocalAppData 'AgyOneClickKit') 'guide-seen' ''
     $c
 }
 function Get-LaunchCalls($c) { @(Get-FakeCalls (Get-DefaultFakeDir $c)) }
@@ -126,14 +129,12 @@ It 'API key presence is reported but its value never printed' {
 It 'a linked or blocked login folder never starts agy' {
     $c = New-LaunchContext -Answers ''
     $outside = New-TestRoot
-    [void][IO.Directory]::CreateDirectory((Join-Path $c.LocalAppData 'AgyOneClickKit'))
     New-Item -ItemType Junction -Path (Get-LoginDir $c) -Target $outside | Out-Null
     try {
         Assert-Equal 'blocked' (Invoke-KitLogin -Ctx $c)
         Assert-Equal 0 (Get-LaunchCalls $c).Count
     } finally { [IO.Directory]::Delete((Get-LoginDir $c), $false) }
     $c = New-LaunchContext -Answers ''
-    [void][IO.Directory]::CreateDirectory((Join-Path $c.LocalAppData 'AgyOneClickKit'))
     Set-Side (Join-Path $c.LocalAppData 'AgyOneClickKit') 'login-folder' 'a file is in the way'
     Assert-Equal 'blocked' (Invoke-KitLogout -Ctx $c)
     Assert-Equal 0 (Get-LaunchCalls $c).Count

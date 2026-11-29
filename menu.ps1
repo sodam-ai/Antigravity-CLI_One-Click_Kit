@@ -343,6 +343,7 @@ function Invoke-KitInstall {
     Write-KitLine '설치 과정에서 PATH(명령 찾기 목록)와 터미널 시작 설정이 바뀔 수 있습니다.'
     Write-KitLine '이용 약관: https://antigravity.google/terms/'
     if (-not (Confirm-YesNo $Ctx '설치할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Write-KitLine '이제 공식 설치 프로그램의 영어 메시지가 나옵니다. 끝나면 결과를 한글로 알려 드립니다.' 'Cyan'
     $code = $null
     try { $code = @(& $Ctx.RunInstaller)[-1] }
     catch { Write-KitLine "설치 실행 중 오류: $($_.Exception.Message)" 'Red' }
@@ -496,11 +497,35 @@ function Get-LaunchableState {
     $null
 }
 
+# A short Korean note for the English screen that is about to open.
+function Show-AgyGuide {
+    param($Ctx)
+    Write-KitLine '─ agy 화면 쪽지 (agy 화면은 영어입니다) ─' 'Cyan'
+    Write-KitLine '/help 도움말   /model 모델 바꾸기   /usage 사용량'
+    Write-KitLine '/logout 로그아웃   /exit 끝내기'
+    Write-KitLine '원하는 일을 평소 말로 적어 보세요. 허용을 묻는 질문은 이해한 뒤에 답하세요.'
+    Write-KitLine '화면의 영어 문구는 agy 버전에 따라 다를 수 있습니다.'
+}
+
+# Shows the note before agy opens. Only the very first time waits, so later starts stay one step.
+function Invoke-AgyGuideOnce {
+    param($Ctx)
+    Show-AgyGuide -Ctx $Ctx
+    $flag = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'guide-seen')
+    if ([IO.File]::Exists($flag)) { return $true }
+    if (-not (Wait-StartConsent $Ctx)) { return $false }
+    try { [void][IO.Directory]::CreateDirectory((Get-KitDataDir $Ctx)); [IO.File]::WriteAllText($flag, '') } catch {}
+    $true
+}
+
+# Returns $true when agy was started.
 function Start-AgySession {
     param($Ctx, $State, [string]$Folder, [string[]]$Arguments = @())
+    if (-not (Invoke-AgyGuideOnce $Ctx)) { Write-KitLine '취소했습니다.'; return $false }
     Write-KitLine "시작 폴더: $(Format-ShortPath -Ctx $Ctx -Path $Folder)" 'Cyan'
     Invoke-Agy -Ctx $Ctx -Exe $State.Exe -Arguments $Arguments -WorkingDirectory $Folder
     if ($script:LastAgyExit -ne 0) { Write-KitLine "agy 가 종료 코드 $($script:LastAgyExit) 로 끝났습니다. 문제가 있으면 [7] 진단을 사용하세요." 'Yellow' }
+    $true
 }
 
 function Invoke-KitStart {
@@ -519,7 +544,7 @@ function Invoke-KitStart {
         if (-not (Test-ConversationId $id)) { Show-Problem -Cause '대화 ID 형식이 아닙니다.' -Fix '영문, 숫자, - , _ 만 쓸 수 있습니다.'; return 'cancelled' }
         $arguments = @('--resume', $id)
     } elseif ($mode -ne '1') { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    Start-AgySession $Ctx $state $folder $arguments
+    if (-not (Start-AgySession $Ctx $state $folder $arguments)) { return 'cancelled' }
     'started'
 }
 
@@ -536,7 +561,7 @@ function Invoke-KitQuickStart {
     if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     $arguments = @()
     if ($Continue) { $arguments = @('--continue') }
-    Start-AgySession $Ctx $state $folder $arguments
+    if (-not (Start-AgySession $Ctx $state $folder $arguments)) { return 'cancelled' }
     'started'
 }
 
@@ -579,7 +604,7 @@ function Invoke-KitLogin {
     Write-KitLine '이 키트는 비밀번호나 키를 입력받지 않습니다.'
     if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수가 설정돼 있습니다(값은 읽어 표시하지 않습니다).' 'Yellow' }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    Start-AgySession $Ctx $state $folder
+    if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
     'started'
 }
 
@@ -599,7 +624,7 @@ function Invoke-KitLogout {
         Write-KitLine '주의: GEMINI_API_KEY 환경 변수가 설정돼 있습니다. API 키 방식에서는 /logout 이 효과가 없습니다.' 'Yellow'
     }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    Start-AgySession $Ctx $state $folder
+    if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
     Write-KitLine '로그아웃이 됐는지는 키트가 확인할 수 없습니다.' 'Yellow'
     Write-KitLine '[4] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
     'started'
@@ -1106,6 +1131,15 @@ $script:AdvancedItems = @(
     @{ Key = '0'; Label = '이전 메뉴' }
 )
 
+$script:ViewNotes = @{
+    '1' = '아래 영어 목록은 지금 고를 수 있는 AI 모델 이름입니다.'
+    '2' = '아래 영어 목록은 사용할 수 있는 에이전트(역할을 가진 AI)입니다.'
+    '3' = '아래 영어 글은 agy 의 버전별 변경 기록입니다.'
+    '4' = '아래는 설치한 플러그인(추가 기능) 목록입니다. 비어 있으면 설치한 것이 없습니다.'
+    '5' = '아래는 연결해 둔 외부 도구(MCP) 목록입니다.'
+    '6' = '아래는 저장된 대화와 차지하는 용량입니다. 대화 ID 는 [3] 폴더 바꿔 시작에서 쓸 수 있습니다.'
+}
+
 function Invoke-KitAdvanced {
     param($Ctx)
     $state = Get-LaunchableState $Ctx
@@ -1116,7 +1150,7 @@ function Invoke-KitAdvanced {
     while ($true) {
         $key = Read-Choice -Ctx $Ctx -Items $script:AdvancedItems -Header { Write-Host ''; Write-KitLine '고급 기능' 'White' }
         if ($null -eq $key -or $key -eq '0') { return }
-        if ($views.ContainsKey($key)) { Invoke-AdvAgy $Ctx $state $views[$key] }
+        if ($views.ContainsKey($key)) { Write-KitLine $script:ViewNotes[$key] 'Cyan'; Invoke-AdvAgy $Ctx $state $views[$key] }
         elseif ($key -eq '7') {
             $t = Read-UserToken $Ctx '검사할 폴더·ZIP·주소(전체 경로 권장):'
             if ($t) { Invoke-AdvAgy $Ctx $state @('plugin', 'validate', $t) }
@@ -1176,6 +1210,8 @@ function Show-KitHelp {
         '이 키트는 비공식 도우미이며 Google 과 관계가 없습니다. 사용에 따른 책임은 사용자에게 있습니다.'
     )
     foreach ($l in $lines) { Write-KitLine $l }
+    Write-Host ''
+    Show-AgyGuide -Ctx $Ctx
 }
 
 # agy's own help lists options this kit leaves out on purpose, so it is never shown unasked.
@@ -1184,7 +1220,67 @@ function Show-RawAgyHelp {
     Write-KitLine '다음은 agy 가 만든 영어 도움말입니다.' 'Yellow'
     Write-KitLine '이 키트가 일부러 뺀 위험한 옵션도 들어 있습니다. 뜻을 모르는 옵션은 따라 하지 마세요.' 'Yellow'
     if (-not (Confirm-YesNo $Ctx '원문 도움말을 볼까요?')) { Write-KitLine '취소했습니다.'; return }
-    Invoke-AdvAgy $Ctx $State @('--help')
+    $text = Get-AgyText -Exe $State.Exe -Arguments '--help'
+    if (-not $text) { Show-Problem -Cause 'agy 도움말을 읽지 못했습니다.' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'; return }
+    Write-KitLine '화살표(→) 줄은 키트가 붙인 한글 설명입니다 (agy 1.5.19 기준). 설명이 없는 줄은 원문만 보입니다.' 'Cyan'
+    foreach ($line in @(Format-AnnotatedHelp -Text $text)) { Write-Host $line }
+}
+
+# Reads what agy prints (help may go to standard error) instead of letting it write to the screen.
+function Get-AgyText {
+    param([string]$Exe, [string[]]$Arguments)
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $Exe
+        $psi.Arguments = (@($Arguments | ForEach-Object { ConvertTo-SafeNativeArg $_ }) -join ' ')
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+        $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
+        $psi.CreateNoWindow = $true
+        $proc = [Diagnostics.Process]::Start($psi)
+        $out = $proc.StandardOutput.ReadToEndAsync()
+        $err = $proc.StandardError.ReadToEndAsync()
+        if (-not $proc.WaitForExit(20000)) { try { $proc.Kill() } catch {}; return $null }
+        $text = (@($out.Result, $err.Result) | Where-Object { $_ }) -join "`n"
+        if ($text.Trim()) { return $text }
+        $null
+    } catch { $null }
+}
+
+$script:RiskNote = '위험: 이 키트는 사용하지 않음. '
+# Korean meanings for names listed by agy 1.5.19 help. Used only to annotate that text.
+$script:HelpNotes = @{
+    '--add-dir' = '작업 폴더를 더 추가'; '--agent' = '이번 대화에 쓸 에이전트'; '-c' = '--continue 의 짧은 이름'
+    '--continue' = '마지막 대화 이어서'; '--conversation' = '대화 ID 로 이어서'; '--disable-slash-commands' = '한 번 실행 모드에서 / 명령 끄기'
+    '--effort' = '생각하는 정도(low ~ max)'; '-i' = '--prompt-interactive 의 짧은 이름'; '--input-format' = '한 번 실행 모드의 입력 형식'
+    '--json-schema' = '결과 형식을 정하는 틀(개발자용)'; '--log-file' = '기록 파일 위치 바꾸기'; '--mode' = '실행 방식(accept-edits, auto, plan)'
+    '--model' = '이번 대화에 쓸 모델'; '--new-project' = '새 프로젝트 만들기'; '--output-format' = '한 번 실행 모드의 출력 형식'
+    '-p' = '--print 의 짧은 이름'; '--print' = '질문 한 번만 실행하고 결과 출력'; '--print-timeout' = '한 번 실행의 시간 제한'
+    '--project' = '프로젝트 지정'; '--prompt' = '--print 의 다른 이름'; '--prompt-interactive' = '첫 질문을 넣고 대화 계속'
+    '-r' = '--conversation 의 짧은 이름'; '--resume' = '--conversation 의 다른 이름'; '--settings' = '이번 실행에만 쓰는 설정'
+    'agent' = '에이전트 목록'; 'agents' = '에이전트 목록'; 'changelog' = '변경 기록 보기'; 'conversations' = '저장된 대화 관리(정리는 대화가 삭제됨)'
+    'help' = '하위 명령 도움말'; 'install' = 'PATH 와 터미널 설정 구성'; 'mcp' = '외부 도구 연결(MCP) 관리'; 'models' = '모델 목록'
+    'plugin' = '플러그인 관리'; 'plugins' = 'plugin 의 다른 이름'; 'update' = '프로그램 업데이트'
+    '--dangerously-skip-permissions' = $script:RiskNote + 'AI 의 모든 요청을 묻지 않고 허용합니다.'
+    '--remote-control' = $script:RiskNote + '이 PC 의 대화에 원격 연결을 만듭니다.'
+    '--remote-agent' = $script:RiskNote + '원격 에이전트로 실행합니다.'
+    '--sandbox' = $script:RiskNote + '터미널을 제한한 실행 방식입니다.'
+    'mic-serve' = $script:RiskNote + '이 PC 의 마이크를 다른 컴퓨터에 제공합니다.'
+    'remote-control' = $script:RiskNote + '원격 조종용 배경 프로그램을 관리합니다.'
+    'acp' = $script:RiskNote + '편집 프로그램 연동용 서버입니다.'
+}
+
+# Every original line is kept. A note is added only under a line that lists a known name:
+# two leading spaces, the name, then at least two more spaces.
+function Format-AnnotatedHelp {
+    param([string]$Text)
+    foreach ($line in ($Text -split "`r?`n")) {
+        $line
+        $m = [regex]::Match($line, '^  (\S+)\s{2,}')
+        if ($m.Success -and $script:HelpNotes.ContainsKey($m.Groups[1].Value)) { "      → $($script:HelpNotes[$m.Groups[1].Value])" }
+    }
 }
 #endregion
 

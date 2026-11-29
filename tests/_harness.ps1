@@ -90,6 +90,8 @@ public static class FakeAgy {
             Thread.Sleep(1500);
             return 0;
         }
+        if (a.Length == 1 && a[0] == "--help" && File.Exists(Side("help-stderr.txt")))
+            Console.Error.Write(File.ReadAllText(Side("help-stderr.txt")));
         var sb = new StringBuilder();
         foreach (var x in a) sb.Append(x).Append('\n');
         sb.Append("--END--\n");

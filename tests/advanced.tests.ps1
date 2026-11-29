@@ -61,7 +61,12 @@ It 'mcp add stops on EOF without running' {
 }
 It 'excluded features are never passed to agy' {
     $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:TestRepo 'menu.ps1'), [ref]$null, [ref]$null)
-    $literals = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true) | ForEach-Object { $_.Value }
+    # The Korean help-notes table names these items only to warn about them; every other literal is checked.
+    $table = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:HelpNotes' }, $true)
+    $from = if ($table) { $table.Extent.StartOffset } else { -1 }
+    $to = if ($table) { $table.Extent.EndOffset } else { -1 }
+    $literals = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true) |
+        Where-Object { $_.Extent.StartOffset -lt $from -or $_.Extent.StartOffset -ge $to } | ForEach-Object { $_.Value }
     foreach ($bad in '--dangerously-skip-permissions', '--remote-control', '--remote-agent', 'remote-control', 'mic-serve', 'acp', '--sandbox', 'clean', 'link') {
         Assert-True ($literals -cnotcontains $bad) "menu.ps1 has the argument literal $bad"
     }
