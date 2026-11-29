@@ -51,12 +51,16 @@ function New-TestContext {
     $local = Join-Path $root 'Local'
     $prof = Join-Path $root 'Users\PC'
     $docs = Join-Path $prof 'Documents'
-    foreach ($d in $local, $prof, $docs) { [void][IO.Directory]::CreateDirectory($d) }
+    $desk = Join-Path $prof 'Desktop'
+    $kitDir = Join-Path $root 'kit'
+    foreach ($d in $local, $prof, $docs, $desk, $kitDir) { [void][IO.Directory]::CreateDirectory($d) }
+    $bat = Join-Path $kitDir 'Antigravity-CLI_One-Click_Kit.bat'
+    [IO.File]::WriteAllText($bat, '@echo off')
     $queue = New-Object System.Collections.Queue
     foreach ($a in $Answers) { $queue.Enqueue($a) }
     $log = @{ Installer = 0; Urls = @(); Procs = @() }
     $ctx = New-KitContext -LocalAppData $local -UserProfile $prof -Documents $docs `
-        -PathStore (New-MemoryPathStore -Value $PathValue) -SearchPath $SearchPath `
+        -PathStore (New-MemoryPathStore -Value $PathValue) -SearchPath $SearchPath -Desktop $desk -KitBat $bat `
         -GetProcesses { $log.Procs }.GetNewClosure() `
         -ReadLine { if ($queue.Count -gt 0) { $queue.Dequeue() } else { $null } }.GetNewClosure() `
         -RunInstaller { $log.Installer++; 0 }.GetNewClosure() `

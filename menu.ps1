@@ -31,9 +31,14 @@ function New-KitContext {
         [string]$WindowsDir = $env:SystemRoot,
         [string[]]$ProgramDirs = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData),
         [bool]$UseKeys = $false,
-        [bool]$IsElevated = $false
+        [bool]$IsElevated = $false,
+        [string]$Desktop = '',
+        [string]$KitBat = ''
     )
     @{
+        # Empty Desktop or KitBat turns the shortcut features off.
+        Desktop      = if ($Desktop) { Assert-SafeRoot $Desktop 'Desktop' } else { '' }
+        KitBat       = if ($KitBat) { Assert-SafeRoot $KitBat 'KitBat' } else { '' }
         IsElevated   = $IsElevated
         LocalAppData = Assert-SafeRoot $LocalAppData 'LocalAppData'
         UserProfile  = Assert-SafeRoot $UserProfile 'UserProfile'
@@ -75,7 +80,9 @@ function New-DefaultContext {
             } catch { Resolve-UrlError $_.Exception }
         } `
         -UseKeys (-not [Console]::IsInputRedirected) `
-        -IsElevated (Test-ProcessElevated)
+        -IsElevated (Test-ProcessElevated) `
+        -Desktop ([Environment]::GetFolderPath('DesktopDirectory')) `
+        -KitBat ([IO.Path]::Combine($PSScriptRoot, 'Antigravity-CLI_One-Click_Kit.bat'))
 }
 
 # Only reads the current token. The kit never raises its own rights.
@@ -858,12 +865,82 @@ function Invoke-KitDiagnose {
 }
 #endregion
 
+#region Shortcut
+function Get-ShortcutPath {
+    param($Ctx)
+    if (-not $Ctx.Desktop) { return '' }
+    [IO.Path]::Combine($Ctx.Desktop, '안티그래비티 CLI 원클릭 키트.lnk')
+}
+
+# 'ours' only when the link points at this kit's .bat file.
+function Get-ShortcutState {
+    param($Ctx)
+    $path = Get-ShortcutPath -Ctx $Ctx
+    if (-not $path -or -not [IO.File]::Exists($path)) { return 'none' }
+    try {
+        $target = (New-Object -ComObject WScript.Shell).CreateShortcut($path).TargetPath
+        if (-not $target) { return 'unknown' }
+        if ($Ctx.KitBat -and $target -eq $Ctx.KitBat) { return 'ours' }
+        'other'
+    } catch { 'unknown' }
+}
+
+function New-KitShortcut {
+    param($Ctx)
+    switch (Get-ShortcutState -Ctx $Ctx) {
+        'ours' { return 'exists' }
+        'other' { return 'blocked' }
+        'unknown' { return 'blocked' }
+    }
+    $path = Get-ShortcutPath -Ctx $Ctx
+    if (-not $path -or -not $Ctx.KitBat -or -not [IO.File]::Exists($Ctx.KitBat) -or -not [IO.Directory]::Exists($Ctx.Desktop)) { return 'failed' }
+    try {
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+        $link.TargetPath = $Ctx.KitBat
+        $link.WorkingDirectory = [IO.Path]::GetDirectoryName($Ctx.KitBat)
+        $link.Save()
+        if ((Get-ShortcutState -Ctx $Ctx) -eq 'ours') { return 'created' }
+        'failed'
+    } catch { 'failed' }
+}
+
+function Remove-KitShortcut {
+    param($Ctx)
+    switch (Get-ShortcutState -Ctx $Ctx) {
+        'none' { return 'none' }
+        'other' { return 'blocked' }
+        'unknown' { return 'blocked' }
+    }
+    try { [IO.File]::Delete((Get-ShortcutPath -Ctx $Ctx)); 'removed' } catch { 'failed' }
+}
+
+function Invoke-ShortcutMenu {
+    param($Ctx)
+    $state = Get-ShortcutState -Ctx $Ctx
+    if ($state -eq 'other' -or $state -eq 'unknown') {
+        Show-Problem -Cause '바탕화면에 같은 이름의 다른 바로가기가 있습니다.' -Fix '키트는 그 파일을 바꾸거나 지우지 않습니다. 직접 확인해 주세요.'
+        return
+    }
+    if ($state -eq 'ours') {
+        if (-not (Confirm-YesNo $Ctx '바탕화면 바로가기를 지울까요?')) { Write-KitLine '취소했습니다.'; return }
+        $r = Remove-KitShortcut -Ctx $Ctx
+        Show-Result -Ok ($r -eq 'removed') -Message $(if ($r -eq 'removed') { '바로가기를 지웠습니다.' } else { '바로가기를 지우지 못했습니다.' })
+        return
+    }
+    if (-not (Confirm-YesNo $Ctx '바탕화면에 바로가기를 만들까요?')) { Write-KitLine '취소했습니다.'; return }
+    $r = New-KitShortcut -Ctx $Ctx
+    if ($r -eq 'created') { Show-Result -Ok $true -Message '바로가기를 만들었습니다. 키트 폴더를 옮기면 다시 만들어야 합니다.' }
+    else { Show-Result -Ok $false -Message '바로가기를 만들지 못했습니다.' }
+}
+#endregion
+
 #region Uninstall
 function New-PlanItem {
     param([string]$Id, [string]$Path, [string]$Type)
     $exists = switch ($Type) {
         'file' { [IO.File]::Exists($Path) }
         'pathentry' { $false }
+        'shortcut' { $false }
         default { [IO.Directory]::Exists($Path) }
     }
     [pscustomobject]@{ Id = $Id; Path = $Path; Type = $Type; Exists = $exists }
@@ -886,6 +963,12 @@ function Get-UninstallPlan {
         $cur = & $Ctx.PathStore.Read
         $plan[5].Exists = Test-PathHasDir -Value $cur.Value -Dir (Get-AgyBinDir $Ctx) -Ctx $Ctx
     } catch {}
+    $link = Get-ShortcutPath -Ctx $Ctx
+    if ($link) {
+        $item = New-PlanItem 'shortcut' $link 'shortcut'
+        $item.Exists = (Get-ShortcutState -Ctx $Ctx) -eq 'ours'
+        $plan += $item
+    }
     if ($Stage -eq 2) {
         $plan += New-PlanItem 'clidata' ([IO.Path]::Combine($Ctx.UserProfile, '.gemini\antigravity-cli')) 'tree'
         $plan += New-PlanItem 'kitdata' (Get-KitDataDir $Ctx) 'kitdata'
@@ -967,6 +1050,16 @@ function Invoke-PlanItem {
             default { return New-PlanResult $Item.Id 'failed' 'PATH 를 바꾸지 못했습니다.' }
         }
     }
+    if ($Item.Type -eq 'shortcut') {
+        if (Test-HasReparseAncestor -Path $Item.Path -Root $Ctx.Desktop) { return New-PlanResult $Item.Id 'skipped' "연결 항목이라 건드리지 않았습니다: $($Item.Path)" }
+        switch (Get-ShortcutState -Ctx $Ctx) {
+            'none' { return New-PlanResult $Item.Id 'absent' }
+            'other' { return New-PlanResult $Item.Id 'kept' '이 키트를 가리키지 않아 남겼습니다.' }
+            'unknown' { return New-PlanResult $Item.Id 'skipped' "읽을 수 없는 바로가기라 남겼습니다: $($Item.Path)" }
+        }
+        if ((Remove-KitShortcut -Ctx $Ctx) -eq 'removed') { return New-PlanResult $Item.Id 'removed' }
+        return New-PlanResult $Item.Id 'failed' $Item.Path
+    }
     $there = if ($Item.Type -eq 'file') { [IO.File]::Exists($Item.Path) } else { [IO.Directory]::Exists($Item.Path) }
     $root = if (Test-PathInside $Item.Path $Ctx.LocalAppData) { $Ctx.LocalAppData } else { $Ctx.UserProfile }
     if (Test-HasReparseAncestor -Path $Item.Path -Root $root) {
@@ -1006,7 +1099,7 @@ function Invoke-UninstallPlan {
 $script:PlanNames = @{
     agyexe = '프로그램 파일 agy.exe'; bin = '설치 폴더 bin (비었을 때만)'; agydir = '설치 폴더 agy (비었을 때만)'
     stagingexe = '설치 임시 파일'; staging = '설치 임시 폴더 (비었을 때만)'; path = '사용자 PATH 의 agy 항목'
-    clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH 백업은 남김)'
+    shortcut = '이 키트의 바탕화면 바로가기'; clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH 백업은 남김)'
 }
 
 function Test-UninstallBlocked {
@@ -1120,14 +1213,19 @@ function Invoke-McpAdd {
 }
 
 $script:AdvancedItems = @(
-    @{ Key = '1'; Label = '[보기] 사용할 수 있는 모델' }, @{ Key = '2'; Label = '[보기] 에이전트 목록' },
-    @{ Key = '3'; Label = '[보기] 변경 기록' }, @{ Key = '4'; Label = '[보기] 설치한 플러그인' },
-    @{ Key = '5'; Label = '[보기] 외부 도구 연결(MCP) 목록' }, @{ Key = '6'; Label = '[보기] 저장된 대화와 용량' },
+    @{ Header = '[ 보기 ]' },
+    @{ Key = '1'; Label = '사용할 수 있는 모델' }, @{ Key = '2'; Label = '에이전트 목록' },
+    @{ Key = '3'; Label = '변경 기록' }, @{ Key = '4'; Label = '설치한 플러그인' },
+    @{ Key = '5'; Label = '외부 도구 연결(MCP) 목록' }, @{ Key = '6'; Label = '저장된 대화와 용량' },
+    @{ Header = '[ 플러그인 ]' },
     @{ Key = '7'; Label = '플러그인 검사' }, @{ Key = '8'; Label = '플러그인 설치' },
     @{ Key = '9'; Label = '플러그인 삭제' }, @{ Key = 'E'; Label = '플러그인 켜기' }, @{ Key = 'D'; Label = '플러그인 끄기' },
-    @{ Key = 'I'; Label = '플러그인 가져오기(gemini/claude)' }, @{ Key = 'M'; Label = '외부 도구 연결(MCP) 추가' },
-    @{ Key = 'R'; Label = '외부 도구 연결(MCP) 삭제' }, @{ Key = 'N'; Label = '외부 도구 연결(MCP) 켜기' },
-    @{ Key = 'F'; Label = '외부 도구 연결(MCP) 끄기' }, @{ Key = 'H'; Label = 'agy 원문 도움말(영어)' },
+    @{ Key = 'I'; Label = '플러그인 가져오기(gemini/claude)' },
+    @{ Header = '[ 외부 도구 연결(MCP) ]' },
+    @{ Key = 'M'; Label = '외부 도구 연결(MCP) 추가' }, @{ Key = 'R'; Label = '외부 도구 연결(MCP) 삭제' },
+    @{ Key = 'N'; Label = '외부 도구 연결(MCP) 켜기' }, @{ Key = 'F'; Label = '외부 도구 연결(MCP) 끄기' },
+    @{ Header = '[ 그 밖 ]' },
+    @{ Key = 'S'; Label = '바탕화면 바로가기 만들기/지우기' }, @{ Key = 'H'; Label = 'agy 원문 도움말(영어+한글 설명)' },
     @{ Key = '0'; Label = '이전 메뉴' }
 )
 
@@ -1167,6 +1265,7 @@ function Invoke-KitAdvanced {
             }
         } elseif ($key -eq 'M') { Invoke-McpAdd $Ctx $state }
         elseif ($key -eq 'H') { Show-RawAgyHelp -Ctx $Ctx -State $state }
+        elseif ($key -eq 'S') { Invoke-ShortcutMenu -Ctx $Ctx }
         elseif ($mcpVerbs.ContainsKey($key)) {
             $t = Read-UserToken $Ctx 'MCP 연결 이름:'
             if ($t) { Confirm-ThenRun $Ctx $state @('mcp', $mcpVerbs[$key], $t) 'MCP 설정을 바꿉니다.' }
@@ -1294,7 +1393,7 @@ function Write-KitLine {
 # Used for choosing menu items only, never for Y confirmations.
 $script:JamoKeys = @{
     'ㅁ' = 'A'; 'ㅇ' = 'D'; 'ㄷ' = 'E'; 'ㄹ' = 'F'; 'ㅗ' = 'H'
-    'ㅑ' = 'I'; 'ㅡ' = 'M'; 'ㅜ' = 'N'; 'ㅔ' = 'P'; 'ㄱ' = 'R'
+    'ㅑ' = 'I'; 'ㅡ' = 'M'; 'ㅜ' = 'N'; 'ㅔ' = 'P'; 'ㄱ' = 'R'; 'ㄴ' = 'S'
 }
 
 function Resolve-MenuKey {

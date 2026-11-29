@@ -119,10 +119,10 @@ It 'tampered plan entries are refused' {
 It 'plan paths come only from the context roots' {
     $c = New-UninstallContext
     foreach ($i in Get-UninstallPlan -Ctx $c -Stage 2) {
-        Assert-True ($i.Path.StartsWith($c.LocalAppData + '\') -or $i.Path.StartsWith($c.UserProfile + '\')) $i.Path
+        Assert-True ($i.Path.StartsWith($c.LocalAppData + '\') -or $i.Path.StartsWith($c.UserProfile + '\') -or $i.Path.StartsWith($c.Desktop + '\')) $i.Path
     }
-    Assert-Equal 6 @(Get-UninstallPlan -Ctx $c -Stage 1).Count
-    Assert-Equal 8 @(Get-UninstallPlan -Ctx $c -Stage 2).Count
+    Assert-Equal 7 @(Get-UninstallPlan -Ctx $c -Stage 1).Count
+    Assert-Equal 9 @(Get-UninstallPlan -Ctx $c -Stage 2).Count
 }
 It 'a locked agy.exe gives partial, keeps the PATH entry and never says complete' {
     $c = New-UninstallContext -Answers '1', 'y'
