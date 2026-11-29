@@ -909,6 +909,145 @@ function Invoke-KitUninstall {
 }
 #endregion
 
+#region Advanced
+function Test-UserToken {
+    param([string]$Value)
+    (-not [string]::IsNullOrWhiteSpace($Value)) -and (-not $Value.StartsWith('-')) -and (-not $Value.Contains('"'))
+}
+
+function Read-UserToken {
+    param($Ctx, [string]$Prompt)
+    $v = "$(Read-Text $Ctx $Prompt)".Trim()
+    if (Test-UserToken $v) { return $v }
+    Show-Problem -Cause '비어 있거나, - 로 시작하거나, 큰따옴표가 든 값입니다.' -Fix '이름이나 주소만 입력하세요.'
+    $null
+}
+
+function Invoke-AdvAgy {
+    param($Ctx, $State, [string[]]$Arguments)
+    Invoke-Agy -Ctx $Ctx -Exe $State.Exe -Arguments $Arguments
+    if ($script:LastAgyExit -ne 0) { Write-KitLine "agy 가 종료 코드 $($script:LastAgyExit) 로 끝났습니다. 위의 메시지를 확인하세요." 'Yellow' }
+}
+
+function Confirm-ThenRun {
+    param($Ctx, $State, [string[]]$Arguments, [string]$Warning)
+    Write-KitLine $Warning 'Yellow'
+    Write-KitLine "실행할 명령: agy $($Arguments -join ' ')"
+    if (Confirm-YesNo $Ctx '실행할까요?') { Invoke-AdvAgy $Ctx $State $Arguments }
+    else { Write-KitLine '취소했습니다.' }
+}
+
+function Invoke-McpAdd {
+    param($Ctx, $State)
+    Write-KitLine '토큰·비밀번호·API 키는 이 메뉴에 입력하지 마세요. 주소(URL) 안에도 넣지 마세요.' 'Yellow'
+    Write-KitLine '--env, --header 가 필요한 연결은 공식 문서를 보고 직접 실행하세요: https://antigravity.google/docs'
+    $name = Read-UserToken $Ctx '연결 이름:'
+    if (-not $name) { return }
+    $command = Read-UserToken $Ctx '실행할 명령 또는 URL (예: npx):'
+    if (-not $command) { return }
+    $extra = @()
+    while ($true) {
+        $line = Read-Text $Ctx '추가 인자를 한 줄에 하나씩 (없으면 그냥 Enter):'
+        if ($null -eq $line) { Write-KitLine '취소했습니다.'; return }
+        if ($line.Trim() -eq '') { break }
+        $a = $line.Trim()
+        if ($a.Contains('"') -or $a -cmatch '^(--env|--header|-e|-H)(=.*)?$') {
+            Show-Problem -Cause '지원하지 않는 값입니다(비밀 값을 받는 옵션 또는 큰따옴표).' -Fix '공식 문서를 보고 직접 실행하세요.'
+            return
+        }
+        $extra += $a
+    }
+    Confirm-ThenRun $Ctx $State (@('mcp', 'add', $name, '--', $command) + $extra) '외부 도구(MCP) 연결은 다른 사람이 만든 프로그램을 내 컴퓨터에서 실행할 수 있습니다. 믿을 수 있는 것만 추가하세요.'
+}
+
+$script:AdvancedItems = @(
+    @{ Key = '1'; Label = '[보기] 사용할 수 있는 모델' }, @{ Key = '2'; Label = '[보기] 에이전트 목록' },
+    @{ Key = '3'; Label = '[보기] 변경 기록' }, @{ Key = '4'; Label = '[보기] 설치한 플러그인' },
+    @{ Key = '5'; Label = '[보기] MCP(외부 도구 연결) 목록' }, @{ Key = '6'; Label = '[보기] 저장된 대화와 용량' },
+    @{ Key = '7'; Label = '플러그인 검사(validate)' }, @{ Key = '8'; Label = '플러그인 설치' },
+    @{ Key = '9'; Label = '플러그인 삭제' }, @{ Key = 'E'; Label = '플러그인 켜기' }, @{ Key = 'D'; Label = '플러그인 끄기' },
+    @{ Key = 'I'; Label = '플러그인 가져오기(gemini/claude)' }, @{ Key = 'M'; Label = 'MCP 추가' },
+    @{ Key = 'R'; Label = 'MCP 삭제' }, @{ Key = 'N'; Label = 'MCP 켜기' }, @{ Key = 'F'; Label = 'MCP 끄기' },
+    @{ Key = '0'; Label = '이전 메뉴' }
+)
+
+function Invoke-KitAdvanced {
+    param($Ctx)
+    $state = Get-LaunchableState $Ctx
+    if (-not $state) { return }
+    $views = @{ '1' = @('models'); '2' = @('agents'); '3' = @('changelog'); '4' = @('plugin', 'list'); '5' = @('mcp', 'list'); '6' = @('conversations', 'list') }
+    $pluginVerbs = @{ '8' = 'install'; '9' = 'uninstall'; 'E' = 'enable'; 'D' = 'disable' }
+    $mcpVerbs = @{ 'R' = 'remove'; 'N' = 'enable'; 'F' = 'disable' }
+    while ($true) {
+        $key = Read-Choice -Ctx $Ctx -Items $script:AdvancedItems -Header { Write-Host ''; Write-KitLine '고급 기능' 'White' }
+        if ($null -eq $key -or $key -eq '0') { return }
+        if ($views.ContainsKey($key)) { Invoke-AdvAgy $Ctx $state $views[$key] }
+        elseif ($key -eq '7') {
+            $t = Read-UserToken $Ctx '검사할 폴더·ZIP·주소(전체 경로 권장):'
+            if ($t) { Invoke-AdvAgy $Ctx $state @('plugin', 'validate', $t) }
+        } elseif ($pluginVerbs.ContainsKey($key)) {
+            $t = Read-UserToken $Ctx '플러그인 이름 (설치는 이름@마켓 가능):'
+            if ($t) { Confirm-ThenRun $Ctx $state @('plugin', $pluginVerbs[$key], $t) '플러그인은 다른 사람이 만든 코드가 실행될 수 있습니다. 출처를 확인하세요.' }
+        } elseif ($key -eq 'I') {
+            $t = Read-Text $Ctx '가져올 곳 (gemini 또는 claude, 비우면 기본값):'
+            if ($null -ne $t) {
+                $t = $t.Trim()
+                if ($t -eq '') { Confirm-ThenRun $Ctx $state @('plugin', 'import') '다른 도구의 플러그인을 가져옵니다.' }
+                elseif (Test-UserToken $t) { Confirm-ThenRun $Ctx $state @('plugin', 'import', $t) '다른 도구의 플러그인을 가져옵니다.' }
+                else { Show-Problem -Cause '지원하지 않는 값입니다.' }
+            }
+        } elseif ($key -eq 'M') { Invoke-McpAdd $Ctx $state }
+        elseif ($mcpVerbs.ContainsKey($key)) {
+            $t = Read-UserToken $Ctx 'MCP 연결 이름:'
+            if ($t) { Confirm-ThenRun $Ctx $state @('mcp', $mcpVerbs[$key], $t) 'MCP 설정을 바꿉니다.' }
+        }
+        Wait-Return $Ctx
+    }
+}
+#endregion
+
+#region Help
+function Show-KitHelp {
+    param($Ctx)
+    $lines = @(
+        'Antigravity CLI 원클릭 키트 (비공식) - 도움말',
+        '',
+        '처음 쓰는 순서:  [1] 설치하기 → [3] 로그인 → [2] 시작하기',
+        '',
+        '[1] 설치하기  : 공식 설치 명령을 실행합니다.',
+        '[2] 시작하기  : 폴더를 고르고 새 대화를 열거나 이어서 합니다.',
+        '[3] 로그인    : agy 를 켜서 Google 로그인을 진행합니다.',
+        '[4] 로그아웃  : agy 화면에서 /logout 을 입력하도록 안내합니다.',
+        '[5] 업데이트  : agy update 를 실행합니다.',
+        '[6] 버전 확인 : 설치 위치와 버전을 보여 줍니다.',
+        '[7] 문제 진단 : 상태를 점검하고 PATH·업데이트 잠금을 복구합니다.',
+        '[8] 도움말    : 지금 이 화면입니다.',
+        '[9] 제거      : 프로그램만, 또는 CLI 전용 데이터까지 지웁니다.',
+        '[A] 고급 기능 : 모델·플러그인·MCP(외부 도구 연결) 등을 다룹니다.',
+        '',
+        'agy 화면 안에서 쓰는 명령:',
+        '  /help 도움말   /logout 로그아웃   /model 모델 바꾸기   /usage 사용량   /exit 끝내기',
+        '',
+        '쉬운 말 풀이:',
+        '  CLI  : 검은 창에 글자를 입력해서 쓰는 프로그램',
+        '  PATH : Windows 가 명령 이름으로 프로그램을 찾는 폴더 목록',
+        '  MCP  : AI 가 외부 도구를 쓰도록 연결하는 방식',
+        '',
+        '공식 문서: https://antigravity.google/docs',
+        '이용 약관: https://antigravity.google/terms/    요금: https://antigravity.google/pricing/',
+        '',
+        '이 키트는 비공식 도우미이며 Google 과 관계가 없습니다. 사용에 따른 책임은 사용자에게 있습니다.'
+    )
+    foreach ($l in $lines) { Write-KitLine $l }
+    $state = Get-AgyState -Ctx $Ctx
+    if ($state.Kind -eq 'default' -or $state.Kind -eq 'external') {
+        Write-Host ''
+        Write-KitLine '아래는 agy 자체 도움말입니다 (영어).' 'Cyan'
+        Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments '--help'
+    }
+}
+#endregion
+
 #region UI
 function Write-KitLine {
     param([string]$Text = '', [string]$Color = 'Gray')
