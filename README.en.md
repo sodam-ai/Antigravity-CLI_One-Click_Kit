@@ -100,7 +100,7 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 
 ## How to download
 
-**Current status (2026-11-29): there is no public download page yet.** For now, use the two files you received from the maker. After publication, download the same two files from the Releases page.
+**Current status (2026-11-29):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **private**, and **no files have been put on its Releases page.** For now, use the two files you received from the maker. A developer with access to the repository can build them as described in [How to build](#commands). After a public release, download the same two files from the Releases page.
 
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip` (the program package)
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256` (a value used to check that the file did not change)
@@ -344,6 +344,59 @@ For the current list see the [official CLI reference](https://antigravity.google
 
 A conversation ID must start with an English letter or digit, may contain only English letters, digits, `-` and `_`, and can be up to 200 characters.
 
+### Settings and environment variables
+
+**You do not need to create or edit any settings file or environment variable to use the kit.** The only things you can change are the work folder and the desktop shortcut, both from the menu.
+
+| Environment variable | Used by | Notes |
+|---|---|---|
+| `GEMINI_API_KEY` | The kit only checks **whether it exists** | The value is never shown or stored. If it is set, sign-in, sign-out and Diagnose tell you. |
+| `AGY_CLI_DISABLE_AUTO_UPDATE` | `agy` (not used by the kit) | According to the official troubleshooting page, setting it to `true` turns off the automatic update of `agy`. It is separate from the kit's `[6]`. |
+| `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | Read by the kit | Windows creates these itself. You do not set them. |
+
+Do not write API keys into files (such as `.env`) or into this repository. For API key setup of `agy`, follow the [official docs](https://antigravity.google/docs).
+
+### How to test
+
+For developers. Only on a PC that has the repository source **and Git installed**. The tests use temporary folders and a fake `agy`, so they do not really install or uninstall.
+
+1. Open the repository folder.
+2. Type `powershell` in the address bar and press Enter.
+3. Run the command below. It may take one or two minutes.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+```
+
+4. It passed if the last line shows `FAILED: 0`. A copy from GitHub does not contain the maker's internal checklist, so `SKIPPED: 1` may appear and is normal.
+
+### How to build
+
+1. First make sure the tests above show `FAILED: 0`.
+2. If you edited a README `.md`, rebuild the HTML.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1
+```
+
+3. Build the release ZIP.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
+```
+
+4. Check that a `.zip` and a `.sha256` file appear in the `dist` folder. Only allowed files are included.
+
+### How to release
+
+**No release is made for now.** The unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled first. After that, the order is:
+
+1. Change and commit on a work branch. Do not upload straight to `main`.
+2. Run the tests and the build.
+3. Check that there are no secrets or personal data, then push the branch.
+4. Create a Pull Request on GitHub, review it and merge it into `main`.
+5. Only if you decide to release, a person creates the Release and attaches the `.zip` and `.sha256`. It is never created automatically. Mark a trial version as "pre-release".
+
 ### Developer commands (source folder only, not in the release ZIP)
 
 | Purpose | Command |
@@ -511,6 +564,22 @@ No version has been publicly released yet. These are the changes made while buil
 | `tools/` | Encoding cleanup, HTML README builder, ZIP builder |
 | `dist/` | Where built ZIP files are placed |
 
+### Folder structure
+
+```
+repository folder
+├─ Antigravity-CLI_One-Click_Kit.bat   launcher
+├─ menu.ps1                            menu and functions
+├─ README.md / README.html             Korean manual
+├─ README.en.md / README.en.html       English manual
+├─ START_HERE_KO.txt and 2 more        short guides
+├─ LICENSE / NOTICE                    license and notices
+├─ docs/images/                        manual pictures
+├─ tests/                              automated tests
+├─ tools/                              encoding cleanup, HTML and ZIP builders
+└─ dist/                               built ZIP (not uploaded to Git)
+```
+
 ### Created on your PC
 
 | Location | Content | Created by |
@@ -609,6 +678,13 @@ menu.ps1 (Korean menu + functions)
 - It does not ask for administrator rights.
 - It backs up the original PATH before changing it. If the backup fails, PATH is not changed.
 - It reads terminal startup files only to report the **file and line number** of an `agy` alias. It does not print the line and does not edit the file.
+
+### Care when operating
+
+- When you give the kit to someone, give only the ZIP and `.sha256` built in `dist`. Do not copy the whole repository folder to them.
+- Do not upload `.env`, keys, certificates, diagnosis reports, `CHECKPOINT.md` or documents with personal paths to the repository. `.gitignore` only reduces mistakes and cannot stop everything, so check before uploading.
+- Before making the repository public, review [Law and commercial use](#legal) again. Once public, copies may remain, so it is hard to undo.
+- If `agy` or the terms change, the kit and this manual may no longer match. After an update, check with `[7]` and read the official terms again.
 
 ### Risks you should know
 

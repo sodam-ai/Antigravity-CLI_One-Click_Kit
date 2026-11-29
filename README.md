@@ -99,7 +99,7 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 ## 다운로드 방법
 
-**지금 상태(2026-11-29): 공개 배포 페이지가 아직 없습니다.** 따라서 지금은 만든 사람에게서 받은 아래 두 파일을 씁니다. 공개한 뒤에는 배포 페이지(Releases)에서 같은 이름의 두 파일을 받습니다.
+**지금 상태(2026-11-29):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **비공개**이고, 배포 페이지(Releases)에 올린 파일은 **아직 없습니다.** 따라서 지금은 만든 사람에게서 받은 아래 두 파일을 씁니다. 저장소를 볼 권한이 있는 개발자는 [빌드하는 방법](#commands)으로 직접 만들 수 있습니다. 나중에 공개 배포하면 Releases에서 같은 이름의 두 파일을 받습니다.
 
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip` (프로그램 묶음)
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256` (파일이 바뀌지 않았는지 확인하는 값)
@@ -343,6 +343,59 @@ AI가 파일을 바꾸거나 명령을 실행해도 되는지 물으면, **이�
 
 대화 ID는 영문이나 숫자로 시작해야 하며, 영문, 숫자, `-`, `_`만 쓸 수 있고 200자까지입니다.
 
+### 설정 방법과 환경 변수
+
+**키트를 쓰기 위해 만들거나 고쳐야 하는 설정 파일과 환경 변수는 없습니다.** 바꿀 수 있는 것은 메뉴에서 고르는 작업 폴더와 바탕화면 바로가기뿐입니다.
+
+| 환경 변수 | 누가 쓰나 | 설명 |
+|---|---|---|
+| `GEMINI_API_KEY` | 키트는 **있는지만** 확인 | 값은 읽어 표시하거나 저장하지 않습니다. 설정돼 있으면 로그인·로그아웃·진단에서 알려 줍니다. |
+| `AGY_CLI_DISABLE_AUTO_UPDATE` | `agy` (키트는 쓰지 않음) | 공식 문제 해결 문서에 따르면 `true`로 설정하면 `agy`의 자동 업데이트가 꺼집니다. 이 키트의 `[6]`과는 별개입니다. |
+| `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | 키트가 읽음 | Windows가 자동으로 만드는 값입니다. 사용자가 설정할 필요가 없습니다. |
+
+API 키를 파일(`.env` 등)이나 이 저장소에 적지 마세요. `agy`의 API 키 설정 방법은 [공식 문서](https://antigravity.google/docs)를 따르세요.
+
+### 테스트하는 방법
+
+개발자용입니다. 저장소 소스가 있고 **Git이 설치된** PC에서만 합니다. 시험은 임시 폴더와 가짜 `agy`를 쓰므로 실제 설치·제거를 하지 않습니다.
+
+1. 저장소 폴더를 엽니다.
+2. 주소 칸에 `powershell`을 입력하고 Enter를 누릅니다.
+3. 아래 명령을 실행합니다. 1~2분 정도 걸릴 수 있습니다.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+```
+
+4. 마지막 줄이 `FAILED: 0`이면 통과입니다. GitHub에서 받은 사본에는 만든 사람의 내부 점검표가 없어 `SKIPPED: 1`이 보일 수 있으며 정상입니다.
+
+### 빌드하는 방법
+
+1. 먼저 위의 테스트가 `FAILED: 0`인지 확인합니다.
+2. README의 `.md`를 고쳤다면 HTML을 다시 만듭니다.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1
+```
+
+3. 배포 ZIP을 만듭니다.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
+```
+
+4. `dist` 폴더에 `.zip`과 `.sha256` 두 파일이 생기는지 확인합니다. 허용한 파일만 담깁니다.
+
+### 배포하는 방법
+
+**지금은 배포하지 않습니다.** [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 정리한 뒤의 순서는 아래와 같습니다.
+
+1. 작업용 branch에서 고치고 commit합니다. `main`에 바로 올리지 않습니다.
+2. 테스트와 빌드를 합니다.
+3. 비밀 값과 개인정보가 없는지 확인한 뒤 branch를 push합니다.
+4. GitHub에서 Pull Request를 만들고 확인한 뒤 `main`에 합칩니다.
+5. 배포하기로 결정한 경우에만 사람이 직접 Release를 만들고 `.zip`과 `.sha256`을 첨부합니다. 자동으로 만들지 않습니다. 시험판이면 "pre-release"로 표시합니다.
+
 ### 개발자용 명령 (소스 폴더에서만, 배포 ZIP에는 없음)
 
 | 목적 | 명령 |
@@ -510,6 +563,22 @@ AI가 파일을 바꾸거나 명령을 실행해도 되는지 물으면, **이�
 | `tools/` | 인코딩 정리, HTML 문서 만들기, ZIP 만들기 |
 | `dist/` | 만든 ZIP이 놓이는 곳 |
 
+### 폴더 구조
+
+```
+저장소 폴더
+├─ Antigravity-CLI_One-Click_Kit.bat   실행 파일
+├─ menu.ps1                            메뉴와 기능
+├─ README.md / README.html             한국어 설명서
+├─ README.en.md / README.en.html       영어 설명서
+├─ START_HERE_KO.txt 외 안내 2개       짧은 안내
+├─ LICENSE / NOTICE                    라이선스와 고지
+├─ docs/images/                        설명서 그림
+├─ tests/                              자동 시험
+├─ tools/                              인코딩 정리, HTML·ZIP 만들기
+└─ dist/                               만든 ZIP (Git에 올리지 않음)
+```
+
 ### 내 PC에 생기는 것
 
 | 위치 | 내용 | 만드는 주체 |
@@ -608,6 +677,13 @@ menu.ps1 (한글 메뉴 + 기능)
 - 관리자 권한을 요청하지 않습니다.
 - PATH를 바꾸기 전에 원본을 백업합니다. 백업하지 못하면 PATH를 바꾸지 않습니다.
 - 터미널 시작 설정은 읽어서 `agy` 별칭의 **파일과 줄 번호만** 알려 주고, 그 줄의 내용은 출력하지 않으며, 파일을 고치지 않습니다.
+
+### 운영할 때 주의할 점
+
+- 키트를 다른 사람에게 줄 때는 `dist`에서 만든 ZIP과 `.sha256`만 줍니다. 저장소 폴더를 통째로 복사해 주지 마세요.
+- 저장소에 `.env`, 키, 인증서, 진단 결과 파일, `CHECKPOINT.md`, 개인 경로가 담긴 문서를 올리지 마세요. `.gitignore`는 실수를 줄일 뿐 모두 막지는 못하므로, 올리기 전에 직접 확인합니다.
+- 저장소를 공개로 바꾸기 전에는 [법률과 상업적 이용](#legal)을 다시 확인합니다. 한 번 공개한 내용은 복사본이 남을 수 있어 되돌리기 어렵습니다.
+- `agy`나 약관이 바뀌면 키트와 이 설명서가 맞지 않을 수 있습니다. 업데이트 뒤에는 `[7]`로 확인하고 공식 약관을 다시 읽으세요.
 
 ### 알아야 할 위험
 

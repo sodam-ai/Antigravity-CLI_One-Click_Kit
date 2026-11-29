@@ -147,7 +147,7 @@ li{margin:.25em 0}
 <tr><td>Node.js, Python, Git</td><td>No</td><td>Not needed to <strong>use</strong> the kit. Git is used only by the developer tests.</td></tr>
 </tbody></table></div>
 <h2 id="download">How to download</h2>
-<p><strong>Current status (2026-11-29): there is no public download page yet.</strong> For now, use the two files you received from the maker. After publication, download the same two files from the Releases page.</p>
+<p><strong>Current status (2026-11-29):</strong> the GitHub repository <code>sodam-ai/Antigravity-CLI_One-Click_Kit</code> is <strong>private</strong>, and <strong>no files have been put on its Releases page.</strong> For now, use the two files you received from the maker. A developer with access to the repository can build them as described in <a href="#commands">How to build</a>. After a public release, download the same two files from the Releases page.</p>
 <ul>
 <li><code>Antigravity-CLI-One-Click_Kit-0.9.0.zip</code> (the program package)
 </li>
@@ -377,6 +377,56 @@ li{margin:.25em 0}
 <tr><td>Advanced menu</td><td>The commands in the <a href="#use">Advanced menu table</a></td></tr>
 </tbody></table></div>
 <p>A conversation ID must start with an English letter or digit, may contain only English letters, digits, <code>-</code> and <code>_</code>, and can be up to 200 characters.</p>
+<h3>Settings and environment variables</h3>
+<p><strong>You do not need to create or edit any settings file or environment variable to use the kit.</strong> The only things you can change are the work folder and the desktop shortcut, both from the menu.</p>
+<div class="table"><table>
+<thead><tr><th>Environment variable</th><th>Used by</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>GEMINI_API_KEY</code></td><td>The kit only checks <strong>whether it exists</strong></td><td>The value is never shown or stored. If it is set, sign-in, sign-out and Diagnose tell you.</td></tr>
+<tr><td><code>AGY_CLI_DISABLE_AUTO_UPDATE</code></td><td><code>agy</code> (not used by the kit)</td><td>According to the official troubleshooting page, setting it to <code>true</code> turns off the automatic update of <code>agy</code>. It is separate from the kit's <code>[6]</code>.</td></tr>
+<tr><td><code>LOCALAPPDATA</code>, <code>USERPROFILE</code>, <code>Path</code>, <code>SystemRoot</code>, <code>ProgramFiles</code>, <code>ProgramData</code>, <code>PROCESSOR_ARCHITECTURE</code></td><td>Read by the kit</td><td>Windows creates these itself. You do not set them.</td></tr>
+</tbody></table></div>
+<p>Do not write API keys into files (such as <code>.env</code>) or into this repository. For API key setup of <code>agy</code>, follow the <a href="https://antigravity.google/docs">official docs</a>.</p>
+<h3>How to test</h3>
+<p>For developers. Only on a PC that has the repository source <strong>and Git installed</strong>. The tests use temporary folders and a fake <code>agy</code>, so they do not really install or uninstall.</p>
+<ol>
+<li>Open the repository folder.
+</li>
+<li>Type <code>powershell</code> in the address bar and press Enter.
+</li>
+<li>Run the command below. It may take one or two minutes.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1</code></pre>
+<ol>
+<li>It passed if the last line shows <code>FAILED: 0</code>. A copy from GitHub does not contain the maker's internal checklist, so <code>SKIPPED: 1</code> may appear and is normal.
+</li></ol>
+<h3>How to build</h3>
+<ol>
+<li>First make sure the tests above show <code>FAILED: 0</code>.
+</li>
+<li>If you edited a README <code>.md</code>, rebuild the HTML.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1</code></pre>
+<ol>
+<li>Build the release ZIP.
+</li></ol>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1</code></pre>
+<ol>
+<li>Check that a <code>.zip</code> and a <code>.sha256</code> file appear in the <code>dist</code> folder. Only allowed files are included.
+</li></ol>
+<h3>How to release</h3>
+<p><strong>No release is made for now.</strong> The unverified items in <a href="#verify">Verification status</a> and the issue in <a href="#legal">Trademarks and names</a> must be settled first. After that, the order is:</p>
+<ol>
+<li>Change and commit on a work branch. Do not upload straight to <code>main</code>.
+</li>
+<li>Run the tests and the build.
+</li>
+<li>Check that there are no secrets or personal data, then push the branch.
+</li>
+<li>Create a Pull Request on GitHub, review it and merge it into <code>main</code>.
+</li>
+<li>Only if you decide to release, a person creates the Release and attaches the <code>.zip</code> and <code>.sha256</code>. It is never created automatically. Mark a trial version as &quot;pre-release&quot;.
+</li></ol>
 <h3>Developer commands (source folder only, not in the release ZIP)</h3>
 <div class="table"><table>
 <thead><tr><th>Purpose</th><th>Command</th></tr></thead>
@@ -546,6 +596,18 @@ li{margin:.25em 0}
 <tr><td><code>tools/</code></td><td>Encoding cleanup, HTML README builder, ZIP builder</td></tr>
 <tr><td><code>dist/</code></td><td>Where built ZIP files are placed</td></tr>
 </tbody></table></div>
+<h3>Folder structure</h3>
+<pre><code>repository folder
+├─ Antigravity-CLI_One-Click_Kit.bat   launcher
+├─ menu.ps1                            menu and functions
+├─ README.md / README.html             Korean manual
+├─ README.en.md / README.en.html       English manual
+├─ START_HERE_KO.txt and 2 more        short guides
+├─ LICENSE / NOTICE                    license and notices
+├─ docs/images/                        manual pictures
+├─ tests/                              automated tests
+├─ tools/                              encoding cleanup, HTML and ZIP builders
+└─ dist/                               built ZIP (not uploaded to Git)</code></pre>
 <h3>Created on your PC</h3>
 <div class="table"><table>
 <thead><tr><th>Location</th><th>Content</th><th>Created by</th></tr></thead>
@@ -621,6 +683,16 @@ menu.ps1 (Korean menu + functions)
 <li>It backs up the original PATH before changing it. If the backup fails, PATH is not changed.
 </li>
 <li>It reads terminal startup files only to report the <strong>file and line number</strong> of an <code>agy</code> alias. It does not print the line and does not edit the file.
+</li></ul>
+<h3>Care when operating</h3>
+<ul>
+<li>When you give the kit to someone, give only the ZIP and <code>.sha256</code> built in <code>dist</code>. Do not copy the whole repository folder to them.
+</li>
+<li>Do not upload <code>.env</code>, keys, certificates, diagnosis reports, <code>CHECKPOINT.md</code> or documents with personal paths to the repository. <code>.gitignore</code> only reduces mistakes and cannot stop everything, so check before uploading.
+</li>
+<li>Before making the repository public, review <a href="#legal">Law and commercial use</a> again. Once public, copies may remain, so it is hard to undo.
+</li>
+<li>If <code>agy</code> or the terms change, the kit and this manual may no longer match. After an update, check with <code>[7]</code> and read the official terms again.
 </li></ul>
 <h3>Risks you should know</h3>
 <div class="table"><table>
