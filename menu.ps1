@@ -539,7 +539,8 @@ function Confirm-StartFolder {
 
 function Test-ConversationId {
     param([string]$Id)
-    $Id -match '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+    # The length cap keeps the Windows command line limit from surfacing as an English error.
+    $Id.Length -le 200 -and $Id -match '^[A-Za-z0-9][A-Za-z0-9_-]*$'
 }
 
 function Get-LaunchableState {
@@ -978,7 +979,9 @@ function Get-ShortcutState {
         $target = $link.Path
         if (-not $target) { return 'unknown' }
         if ($Ctx.KitBat -and $target -eq $Ctx.KitBat) { return 'ours' }
-        if ($link.Description -ceq $script:ShortcutMark -and -not [IO.File]::Exists($target)) { return 'stale' }
+        # An unplugged or offline drive also makes the file "missing", so its root must be reachable.
+        if ($link.Description -ceq $script:ShortcutMark -and -not [IO.File]::Exists($target) -and
+            [IO.Directory]::Exists([IO.Path]::GetPathRoot($target))) { return 'stale' }
         'other'
     } catch { 'unknown' }
 }
@@ -1000,6 +1003,7 @@ function New-KitShortcut {
         $link.Path = $Ctx.KitBat
         $link.WorkingDirectory = [IO.Path]::GetDirectoryName($Ctx.KitBat)
         $link.Description = $script:ShortcutMark
+        $link.Arguments = ''
         $link.Save()
         if ((Get-ShortcutState -Ctx $Ctx) -eq 'ours') { return 'created' }
     } catch {}
@@ -1025,7 +1029,7 @@ function Invoke-ShortcutMenu {
     }
     $state = Get-ShortcutState -Ctx $Ctx
     if ($state -eq 'other' -or $state -eq 'unknown') {
-        Show-Problem -Cause '바탕화면에 같은 이름의 다른 바로가기가 있습니다.' -Fix '키트는 그 파일을 바꾸거나 지우지 않습니다. 직접 확인해 주세요.'
+        Show-Problem -Cause '바탕화면에 같은 이름의 다른 바로가기가 있습니다.' -Fix '키트는 그 파일을 바꾸거나 지우지 않습니다. 필요 없는 옛 바로가기면 바탕화면에서 직접 지운 뒤 [A] → [S] 를 다시 누르세요.'
         return
     }
     if ($state -eq 'ours') {
@@ -1055,12 +1059,14 @@ function New-PlanItem {
 }
 
 # An update can leave the previous program as agy.exe.<digits>.old. Only that exact shape, files only.
+function Test-OldProgramName([string]$Name) { $Name -match '^agy\.exe\.[0-9]+\.old$' }
+
 function Get-OldProgramFiles {
     param($Ctx)
     $bin = Get-AgyBinDir $Ctx
     try {
         if (-not [IO.Directory]::Exists($bin)) { return @() }
-        @([IO.Directory]::GetFiles($bin) | Where-Object { [IO.Path]::GetFileName($_) -match '^agy\.exe\.[0-9]+\.old$' } | Sort-Object)
+        @([IO.Directory]::GetFiles($bin) | Where-Object { Test-OldProgramName ([IO.Path]::GetFileName($_)) } | Sort-Object)
     } catch { @() }
 }
 
@@ -1100,6 +1106,12 @@ function Get-UninstallPlan {
 # Id, type and path must all equal the built-in plan.
 function Test-AllowedTarget {
     param($Ctx, $Item)
+    # Old copies are checked by their exact shape, so one that vanished meanwhile is "already gone".
+    if ($Item.Id -ceq 'oldexe') {
+        $name = [IO.Path]::GetFileName("$($Item.Path)")
+        return $Item.Type -ceq 'file' -and (Test-OldProgramName $name) -and
+            $Item.Path -eq [IO.Path]::Combine((Get-AgyBinDir $Ctx), $name)
+    }
     foreach ($a in Get-UninstallPlan -Ctx $Ctx -Stage 2) {
         if ($a.Id -ceq $Item.Id -and $a.Type -ceq $Item.Type -and $a.Path -eq $Item.Path) { return $true }
     }
@@ -1190,6 +1202,8 @@ function Invoke-PlanItem {
     try {
         switch ($Item.Type) {
             'file' {
+                $attr = [IO.File]::GetAttributes($Item.Path)
+                if ($attr -band [IO.FileAttributes]::ReadOnly) { [IO.File]::SetAttributes($Item.Path, [IO.FileAttributes]::Normal) }
                 [IO.File]::Delete($Item.Path)
                 if ([IO.File]::Exists($Item.Path)) { return New-PlanResult $Item.Id 'failed' $Item.Path }
             }

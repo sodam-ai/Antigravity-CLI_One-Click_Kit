@@ -78,7 +78,7 @@ One screen, grouped as start / account / manage / other. The top shows the state
 | Old program copy left by an update (`agy.exe.<digits>.old`) | delete | delete |
 | Installer staging file | delete | delete |
 | The `agy\bin` entry in the user PATH | that entry only | that entry only |
-| The desktop shortcut that points at this kit | delete | delete |
+| The desktop shortcut that points at this kit (including one the kit made whose target is gone after a rename or move; not one on an unplugged or offline drive) | delete | delete |
 | `.gemini\antigravity-cli` (history, settings) | keep | **delete** |
 | This kit's records | keep | delete (PATH backups are kept) |
 | Everything else in `.gemini`, `config`, other products' data | keep | keep |
