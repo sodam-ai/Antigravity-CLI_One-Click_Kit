@@ -946,9 +946,13 @@ function Invoke-KitDiagnose {
     }
     Write-Host ''
     if (Confirm-YesNo $Ctx '도움을 요청할 때 쓸 결과 파일을 저장할까요? (사용자 이름과 홈 경로는 가립니다)') {
-        $file = Save-KitReport -Ctx $Ctx -Items $items
-        Write-KitLine "저장했습니다: $(Hide-HomePath -Ctx $Ctx -Text $file)" 'Green'
-        Write-KitLine '공유하기 전에 파일을 한 번 열어 확인하세요.'
+        try {
+            $file = Save-KitReport -Ctx $Ctx -Items $items
+            Write-KitLine "저장했습니다: $(Hide-HomePath -Ctx $Ctx -Text $file)" 'Green'
+            Write-KitLine '공유하기 전에 파일을 한 번 열어 확인하세요.'
+        } catch {
+            Show-Problem -Cause '결과 파일을 저장하지 못했습니다(문서 폴더에 쓸 수 없습니다).' -Fix '문서 폴더의 권한, 남은 공간, 백신의 차단 기록을 확인하세요. 위의 진단 내용은 화면을 찍어 보내도 됩니다.'
+        }
     }
 }
 #endregion
@@ -1722,7 +1726,8 @@ function Hide-HomePath {
 # Shortens a path for the screen so the user name does not show.
 function Format-ShortPath {
     param($Ctx, [string]$Path)
-    foreach ($pair in @(@($Ctx.Documents, '문서'), @($Ctx.UserProfile, '내 폴더'))) {
+    # LocalAppData comes last: it only matters when it was moved outside the profile.
+    foreach ($pair in @(@($Ctx.Documents, '문서'), @($Ctx.UserProfile, '내 폴더'), @($Ctx.LocalAppData, '%LOCALAPPDATA%'))) {
         $root = $pair[0].TrimEnd('\')
         if ($Path.TrimEnd('\') -eq $root) { return $pair[1] }
         if ($Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) { return $pair[1] + $Path.Substring($root.Length) }
@@ -1812,6 +1817,8 @@ function Invoke-MenuKey {
 function Show-MainMenu {
     param($Ctx)
     while ($true) {
+        # The version check can take up to 20 seconds (for example while antivirus scans the program).
+        Write-KitLine '상태를 확인하는 중입니다. 잠시만 기다려 주세요.' 'DarkGray'
         $state = Get-AgyState -Ctx $Ctx
         $recommended = Get-RecommendedKey -State $state
         $headerLines = @(Get-MainHeaderLines -Ctx $Ctx -State $state -Recommended $recommended)
@@ -1823,7 +1830,7 @@ function Show-MainMenu {
             continue
         }
         try { Invoke-MenuKey -Ctx $Ctx -Key $key }
-        catch { Show-Problem -Cause "예상하지 못한 오류: $($_.Exception.Message)" -Fix '[7] 문제 진단으로 상태를 확인하세요.' -NextKey '7' }
+        catch { Show-Problem -Cause "예상하지 못한 오류: $(Hide-HomePath -Ctx $Ctx -Text $_.Exception.Message)" -Fix '[7] 문제 진단으로 상태를 확인하세요.' -NextKey '7' }
         Wait-Return $Ctx
     }
 }
