@@ -27,6 +27,17 @@ It 'zip holds exactly the allowed files plus images the READMEs use' {
     $expected = @(@($relAllow) + $images | Sort-Object -Unique)
     Assert-Equal ($expected -join ',') ((Get-RelativeFiles $b.Dest) -join ',')
 }
+It 'zip entry names use forward slashes' {
+    $out = Join-Path (New-TestRoot) 'out'
+    Assert-Equal 0 (Invoke-Build $script:TestRepo $out)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead((Join-Path $out $relZipName))
+    try {
+        $bad = @($z.Entries | Where-Object { $_.FullName.Contains('\') } | ForEach-Object { $_.FullName })
+        Assert-Equal 0 $bad.Count ($bad -join ', ')
+        Assert-True (@($z.Entries | Where-Object { $_.FullName -eq 'docs/images/help.png' }).Count -eq 1)
+    } finally { $z.Dispose() }
+}
 It 'hash file matches the zip' {
     $b = Expand-Build
     $zip = Join-Path $b.Out $relZipName

@@ -34,7 +34,15 @@ try {
     [void][IO.Directory]::CreateDirectory($OutDir)
     foreach ($old in $zip, "$zip.sha256") { if ([IO.File]::Exists($old)) { [IO.File]::Delete($old) } }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
+    # Entries are added one by one: CreateFromDirectory on older .NET writes backslashes,
+    # which the zip format does not allow.
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($rel in $allow) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $stage $rel), $rel.Replace('\', '/'))
+        }
+    } finally { $archive.Dispose() }
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
     [IO.File]::WriteAllText("$zip.sha256", "$hash  $name`r`n", (New-Object Text.ASCIIEncoding))
     Write-Host "built: $zip"
