@@ -66,14 +66,36 @@ It 'excluded features are never passed to agy' {
         Assert-True ($literals -cnotcontains $bad) "menu.ps1 has the argument literal $bad"
     }
 }
-It 'help covers first steps, in-session commands, links and disclaimer, and runs agy --help' {
+It 'help covers first steps, in-session commands, links and disclaimer, and never runs agy' {
     $c = New-AdvContext
-    $r = @{}
     $out = Get-Console { Show-KitHelp -Ctx $c }
     foreach ($w in '/help', '/logout', '/model', '/usage', '/exit', 'https://antigravity.google/docs', '비공식', '[1]', '[9]') {
         Assert-True $out.Contains($w) "help lacks $w"
     }
-    Assert-Equal '--help' @(Get-FakeCalls (Get-DefaultFakeDir $c))[0]
+    Assert-True (-not $out.Contains('--dangerously')) 'risky option shown to beginners'
+    Assert-Equal 0 @(Get-FakeCalls (Get-DefaultFakeDir $c)).Count
+}
+It 'raw agy help warns first and runs only after consent' {
+    $c = New-AdvContext -Answers 'H', 'y', ''
+    $r = @{}
+    $out = Get-Console { $null = Invoke-KitAdvanced -Ctx $c }
+    Assert-True $out.Contains('위험한 옵션') 'no warning'
+    $calls = @(Get-FakeCalls (Get-DefaultFakeDir $c))
+    Assert-Equal 1 $calls.Count
+    Assert-Equal '--help' $calls[0]
+    Assert-Equal 0 (Invoke-Adv -Answers 'H', 'n', '').Count 'declined'
+    Assert-Equal 0 (Invoke-Adv -Answers 'H').Count 'eof'
+}
+It 'menu header shows the trial version' {
+    $out = Get-Console { Show-MainMenu -Ctx (New-TestContext) }
+    Assert-Equal '0.9.0' $script:KitVersion
+    Assert-True ($out.Contains('0.9.0') -and $out.Contains('시험판')) $out
+}
+It 'advanced labels use plain words' {
+    $labels = ($script:AdvancedItems | ForEach-Object { $_.Label }) -join "`n"
+    Assert-True $labels.Contains('외부 도구 연결(MCP)')
+    Assert-True $labels.Contains('플러그인 검사')
+    Assert-True (-not $labels.Contains('validate')) $labels
 }
 It 'help works when agy is missing' {
     $out = Get-Console { Show-KitHelp -Ctx (New-TestContext) }

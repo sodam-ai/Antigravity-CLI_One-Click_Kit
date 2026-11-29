@@ -2,6 +2,7 @@
 
 #region Context
 $script:InstallCommand = 'irm https://antigravity.google/cli/install.ps1 | iex'
+$script:KitVersion = '0.9.0'
 
 function Assert-SafeRoot {
     param([string]$Path, [string]$Name)
@@ -994,11 +995,12 @@ function Invoke-McpAdd {
 $script:AdvancedItems = @(
     @{ Key = '1'; Label = '[보기] 사용할 수 있는 모델' }, @{ Key = '2'; Label = '[보기] 에이전트 목록' },
     @{ Key = '3'; Label = '[보기] 변경 기록' }, @{ Key = '4'; Label = '[보기] 설치한 플러그인' },
-    @{ Key = '5'; Label = '[보기] MCP(외부 도구 연결) 목록' }, @{ Key = '6'; Label = '[보기] 저장된 대화와 용량' },
-    @{ Key = '7'; Label = '플러그인 검사(validate)' }, @{ Key = '8'; Label = '플러그인 설치' },
+    @{ Key = '5'; Label = '[보기] 외부 도구 연결(MCP) 목록' }, @{ Key = '6'; Label = '[보기] 저장된 대화와 용량' },
+    @{ Key = '7'; Label = '플러그인 검사' }, @{ Key = '8'; Label = '플러그인 설치' },
     @{ Key = '9'; Label = '플러그인 삭제' }, @{ Key = 'E'; Label = '플러그인 켜기' }, @{ Key = 'D'; Label = '플러그인 끄기' },
-    @{ Key = 'I'; Label = '플러그인 가져오기(gemini/claude)' }, @{ Key = 'M'; Label = 'MCP 추가' },
-    @{ Key = 'R'; Label = 'MCP 삭제' }, @{ Key = 'N'; Label = 'MCP 켜기' }, @{ Key = 'F'; Label = 'MCP 끄기' },
+    @{ Key = 'I'; Label = '플러그인 가져오기(gemini/claude)' }, @{ Key = 'M'; Label = '외부 도구 연결(MCP) 추가' },
+    @{ Key = 'R'; Label = '외부 도구 연결(MCP) 삭제' }, @{ Key = 'N'; Label = '외부 도구 연결(MCP) 켜기' },
+    @{ Key = 'F'; Label = '외부 도구 연결(MCP) 끄기' }, @{ Key = 'H'; Label = 'agy 원문 도움말(영어)' },
     @{ Key = '0'; Label = '이전 메뉴' }
 )
 
@@ -1028,6 +1030,7 @@ function Invoke-KitAdvanced {
                 else { Show-Problem -Cause '지원하지 않는 값입니다.' }
             }
         } elseif ($key -eq 'M') { Invoke-McpAdd $Ctx $state }
+        elseif ($key -eq 'H') { Show-RawAgyHelp -Ctx $Ctx -State $state }
         elseif ($mcpVerbs.ContainsKey($key)) {
             $t = Read-UserToken $Ctx 'MCP 연결 이름:'
             if ($t) { Confirm-ThenRun $Ctx $state @('mcp', $mcpVerbs[$key], $t) 'MCP 설정을 바꿉니다.' }
@@ -1054,7 +1057,8 @@ function Show-KitHelp {
         '[7] 문제 진단 : 상태를 점검하고 PATH·업데이트 잠금을 복구합니다.',
         '[8] 도움말    : 지금 이 화면입니다.',
         '[9] 제거      : 프로그램만, 또는 CLI 전용 데이터까지 지웁니다.',
-        '[A] 고급 기능 : 모델·플러그인·MCP(외부 도구 연결) 등을 다룹니다.',
+        '[A] 고급 기능 : 모델·플러그인·외부 도구 연결(MCP) 등을 다룹니다.',
+        '                agy 원문 도움말(영어)은 고급 기능의 [H] 에 있습니다.',
         '',
         'agy 화면 안에서 쓰는 명령:',
         '  /help 도움말   /logout 로그아웃   /model 모델 바꾸기   /usage 사용량   /exit 끝내기',
@@ -1070,12 +1074,15 @@ function Show-KitHelp {
         '이 키트는 비공식 도우미이며 Google 과 관계가 없습니다. 사용에 따른 책임은 사용자에게 있습니다.'
     )
     foreach ($l in $lines) { Write-KitLine $l }
-    $state = Get-AgyState -Ctx $Ctx
-    if ($state.Kind -eq 'default' -or $state.Kind -eq 'external') {
-        Write-Host ''
-        Write-KitLine '아래는 agy 자체 도움말입니다 (영어).' 'Cyan'
-        Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments '--help'
-    }
+}
+
+# agy's own help lists options this kit leaves out on purpose, so it is never shown unasked.
+function Show-RawAgyHelp {
+    param($Ctx, $State)
+    Write-KitLine '다음은 agy 가 만든 영어 도움말입니다.' 'Yellow'
+    Write-KitLine '이 키트가 일부러 뺀 위험한 옵션도 들어 있습니다. 뜻을 모르는 옵션은 따라 하지 마세요.' 'Yellow'
+    if (-not (Confirm-YesNo $Ctx '원문 도움말을 볼까요?')) { Write-KitLine '취소했습니다.'; return }
+    Invoke-AdvAgy $Ctx $State @('--help')
 }
 #endregion
 
@@ -1224,7 +1231,7 @@ function Show-MainMenu {
         $recommended = Get-RecommendedKey -State $state
         $header = {
             Write-Host ''
-            Write-KitLine 'Antigravity CLI 원클릭 키트 (비공식)' 'White'
+            Write-KitLine "Antigravity CLI 원클릭 키트 (비공식) · $($script:KitVersion) 시험판" 'White'
             Write-KitLine ("상태: {0}    추천: {1}번" -f (Get-StateText $state), $recommended) 'Cyan'
             Write-KitLine '─────────────────────────────' 'DarkGray'
         }
