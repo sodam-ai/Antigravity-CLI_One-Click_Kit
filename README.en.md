@@ -100,12 +100,18 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 
 ## How to download
 
-**Current status (2026-11-29):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **private**, and **no files have been put on its Releases page.** For now, use the two files you received from the maker. A developer with access to the repository can build them as described in [How to build](#commands). After a public release, download the same two files from the Releases page.
+**Current status (2026-11-29):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **private**. The 0.9.0 trial version is placed on its Releases page as `v0.9.0`, marked **pre-release**. **Only people with access to the repository** can download it; without access, get it from the maker. **No public release has been made.**
+
+**How to get it (with access)**
+
+1. Sign in to GitHub in a web browser and open the repository page.
+2. Click **Releases** and find `v0.9.0`.
+3. Download these two files from the **Assets** list.
 
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip` (the program package)
 - `Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256` (a value used to check that the file did not change)
 
-Do not use the repository "Download ZIP" button; it also contains developer files. **Do not run files from a source you do not know.**
+Do not use the **"Source code"** files also shown under Assets, or the repository "Download ZIP" button; they also contain developer files. **Do not run files from a source you do not know.**
 
 **Check the file (optional, recommended)**
 
@@ -389,7 +395,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### How to release
 
-**No release is made for now.** The unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled first. After that, the order is:
+**No public release is made.** There is only the trial Release `v0.9.0` in the private repository. Before a public release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
 
 1. Change and commit on a work branch. Do not upload straight to `main`.
 2. Run the tests and the build.
