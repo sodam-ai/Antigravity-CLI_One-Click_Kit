@@ -252,6 +252,110 @@ function Remove-UserPathDir {
 }
 #endregion
 
+#region Actions
+function ConvertTo-SafeNativeArg {
+    param([string]$Value)
+    if ([string]::IsNullOrEmpty($Value)) { throw '빈 값은 전달할 수 없습니다.' }
+    if ($Value.Contains('"')) { throw '큰따옴표(")가 든 값은 전달할 수 없습니다.' }
+    if ($Value -notmatch '\s') { return $Value }
+    # Backslashes right before the closing quote must be doubled.
+    $trail = [regex]::Match($Value, '\\*$').Value
+    '"' + $Value + $trail + '"'
+}
+
+# agy is interactive: it must inherit the console. Calling it with '&' inside a function whose
+# result is captured would redirect its screen, so it is started as a process and
+# the exit code is returned through $script:LastAgyExit. This function emits nothing.
+function Invoke-Agy {
+    param($Ctx, [string]$Exe, [string[]]$Arguments = @(), [string]$WorkingDirectory)
+    $script:LastAgyExit = -1
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    $psi.Arguments = (@($Arguments | ForEach-Object { ConvertTo-SafeNativeArg $_ }) -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = if ($WorkingDirectory) { $WorkingDirectory } else { $Ctx.UserProfile }
+    $proc = [Diagnostics.Process]::Start($psi)
+    $proc.WaitForExit()
+    $script:LastAgyExit = $proc.ExitCode
+}
+
+function Invoke-KitInstall {
+    param($Ctx)
+    $state = Get-AgyState -Ctx $Ctx
+    if ($state.Kind -ne 'missing') {
+        Write-KitLine "이미 설치 파일이 있습니다: $($state.Exe)" 'Yellow'
+        Write-KitLine '공식 설치 스크립트는 파일이 있으면 다시 설치하지 않습니다.'
+        $next = switch ($state.Kind) { 'broken' { '7' } 'external' { '2' } default { '5' } }
+        if ($state.Kind -eq 'external') { Write-KitLine '다른 설치 도구로 설치한 것으로 보여 중복 설치를 하지 않습니다.' }
+        Write-KitLine "다음: [$next]번" 'Cyan'
+        return 'skipped'
+    }
+    Write-KitLine 'Antigravity CLI 를 설치합니다.' 'White'
+    Write-KitLine "실행하는 공식 명령: $($script:InstallCommand)"
+    Write-KitLine '바뀌는 것: 내 사용자 폴더에 프로그램이 설치됩니다.'
+    Write-KitLine '설치 과정에서 PATH(명령 찾기 목록)와 터미널 시작 설정이 바뀔 수 있습니다.'
+    Write-KitLine '이용 약관: https://antigravity.google/terms/'
+    if (-not (Confirm-YesNo $Ctx '설치할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $code = $null
+    try { $code = @(& $Ctx.RunInstaller)[-1] }
+    catch { Write-KitLine "설치 실행 중 오류: $($_.Exception.Message)" 'Red' }
+    $after = Get-AgyState -Ctx $Ctx
+    if ($after.Kind -ne 'default') {
+        Show-Result -Ok $false -Message '설치를 확인하지 못했습니다. 인터넷 연결과 위의 메시지를 확인하세요.' -NextKey '7'
+        return 'failed'
+    }
+    if ("$code" -ne '0') { Write-KitLine "주의: 설치 명령이 종료 코드 $code 로 끝났습니다. 아래는 설치된 파일로 판정한 결과입니다." 'Yellow' }
+    if (-not $after.PathRegistered) {
+        Show-Result -Ok $true -Message "설치됐습니다(버전 $($after.Version)). 다만 PATH 등록이 확인되지 않았습니다." -NextKey '7'
+        return 'installed-no-path'
+    }
+    Show-Result -Ok $true -Message "설치됐습니다(버전 $($after.Version))." -NextKey '2'
+    'installed'
+}
+
+function Invoke-KitUpdate {
+    param($Ctx)
+    $state = Get-AgyState -Ctx $Ctx
+    if ($state.Kind -eq 'external') {
+        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $($state.Exe)" -Fix '설치할 때 사용한 도구로 업데이트하세요.'
+        return 'blocked'
+    }
+    if ($state.Kind -ne 'default') {
+        Show-Problem -Cause '지금은 업데이트할 수 있는 상태가 아닙니다.' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'
+        return 'blocked'
+    }
+    if (Test-AgyRunning -Ctx $Ctx) {
+        Show-Problem -Cause 'Antigravity CLI 가 실행 중입니다.' -Fix '열려 있는 agy 창을 모두 닫고 다시 시도하세요.' -NextKey '5'
+        return 'blocked'
+    }
+    Write-KitLine "현재 버전: $($state.Version)"
+    Write-KitLine '참고: agy 에는 자체 자동 업데이트도 있어 이 메뉴와 별개로 동작할 수 있습니다.'
+    if (-not (Confirm-YesNo $Ctx '업데이트를 실행할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments 'update'
+    $code = $script:LastAgyExit
+    $after = Get-AgyVersion $state.Exe
+    if ($code -ne 0 -or -not $after) {
+        Show-Result -Ok $false -Message "업데이트에 실패했습니다(종료 코드 $code)." -NextKey '7'
+        return 'failed'
+    }
+    if ($after -ne $state.Version) {
+        Show-Result -Ok $true -Message "새 버전으로 바뀌었습니다: $($state.Version) → $after" -NextKey '2'
+        return 'updated'
+    }
+    Write-KitLine "버전 변화 없음($after). 이미 최신인지는 키트가 확인할 수 없습니다. 위의 agy 메시지를 확인하세요." 'Yellow'
+    'unchanged'
+}
+
+function Show-KitVersion {
+    param($Ctx)
+    $state = Get-AgyState -Ctx $Ctx
+    Write-KitLine "설치 위치: $($state.Exe)"
+    if ($state.Version) { Write-KitLine "버전: $($state.Version)" 'Green' }
+    else { Show-Problem -Cause '버전을 확인하지 못했습니다.' -Fix '문제 진단을 실행하세요.' -NextKey '7' }
+    Write-KitLine '최신 버전으로 맞추려면 [5] 업데이트를 사용하세요.'
+}
+#endregion
+
 #region UI
 function Write-KitLine {
     param([string]$Text = '', [string]$Color = 'Gray')
