@@ -80,6 +80,8 @@ An `agy` installed another way (for example winget) can be started, checked and 
 |---|---|
 | State detection, PATH editing, uninstall rules, menu input, argument passing | Automated tests (fake `agy`, temporary folders) |
 | PATH registry read/write | Checked on a test-only registry key |
+| `.bat` → help → exit (`cmd`, scripted input) | Checked |
+| The kit survives Ctrl+C while a program is running | Checked with a fake program only (real `agy` not verified) |
 | Command and option names of `agy` 1.5.19 | Checked from its help output |
 | Double-click from Explorer, Korean text, arrow keys | Not verified |
 | Real install | Not verified |

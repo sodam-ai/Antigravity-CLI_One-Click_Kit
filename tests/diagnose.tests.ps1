@@ -100,3 +100,14 @@ It 'declining repair and report changes nothing' {
     Assert-Equal 0 $c.PathStore.State.Writes
     Assert-Equal 0 @([IO.Directory]::GetFiles($c.Documents)).Count
 }
+
+It 'the user name is also masked as a folder name outside the home folder' {
+    $c = New-TestContext
+    $in = "D:\tools\PC\agy.cmd`r`nE:/x/pc`r`nD:\PCgames\a`r`nD:\x\myPC\b`r`nthis PC is fine"
+    $out = Protect-ReportText -Ctx $c -Text $in
+    Assert-True $out.Contains('D:\tools\<user>\agy.cmd') $out
+    Assert-True $out.Contains('E:/x/<user>') $out
+    Assert-True $out.Contains('D:\PCgames\a') $out
+    Assert-True $out.Contains('D:\x\myPC\b') $out
+    Assert-True $out.Contains('this PC is fine') $out
+}

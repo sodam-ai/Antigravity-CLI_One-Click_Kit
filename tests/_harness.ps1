@@ -72,13 +72,23 @@ function Get-FakeAgyBuild {
 using System;
 using System.IO;
 using System.Text;
+using System.Runtime.InteropServices;
+using System.Threading;
 public static class FakeAgy {
+    [DllImport("kernel32.dll")] static extern bool GenerateConsoleCtrlEvent(uint e, uint group);
     static string Side(string n) { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, n); }
     static string Read(string n, string d) { return File.Exists(Side(n)) ? File.ReadAllText(Side(n)).Trim() : d; }
     public static int Main(string[] a) {
         if (a.Length == 1 && a[0] == "--version") {
             Console.WriteLine(Read("version.txt", "1.5.19"));
             return int.Parse(Read("exit.txt", "0"));
+        }
+        // Only used from a separate hidden console: it signals every process on that console.
+        if (a.Length == 1 && a[0] == "ctrlc-selftest") {
+            Console.CancelKeyPress += delegate(object s, ConsoleCancelEventArgs e) { e.Cancel = true; };
+            GenerateConsoleCtrlEvent(0, 0);
+            Thread.Sleep(1500);
+            return 0;
         }
         var sb = new StringBuilder();
         foreach (var x in a) sb.Append(x).Append('\n');

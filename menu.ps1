@@ -263,6 +263,28 @@ function ConvertTo-SafeNativeArg {
     '"' + $Value + $trail + '"'
 }
 
+# agy shares this console, so Ctrl+C reaches the kit too and would end its script. While agy runs,
+# the kit's own process swallows Ctrl+C and Ctrl+Break. A handler is not inherited, so agy still gets it.
+function Enter-CtrlGuard {
+    if (-not ('AgyKit.CtrlGuard' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace AgyKit {
+    public static class CtrlGuard {
+        public delegate bool Handler(uint type);
+        [DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(Handler handler, bool add);
+        static readonly Handler Swallow = t => t == 0 || t == 1;
+        public static void Enter() { SetConsoleCtrlHandler(Swallow, true); }
+        public static void Exit() { SetConsoleCtrlHandler(Swallow, false); }
+    }
+}
+'@
+    }
+    [AgyKit.CtrlGuard]::Enter()
+}
+
+function Exit-CtrlGuard { [AgyKit.CtrlGuard]::Exit() }
+
 # agy is interactive: it must inherit the console. Calling it with '&' inside a function whose
 # result is captured would redirect its screen, so it is started as a process and
 # the exit code is returned through $script:LastAgyExit. This function emits nothing.
@@ -274,9 +296,12 @@ function Invoke-Agy {
     $psi.Arguments = (@($Arguments | ForEach-Object { ConvertTo-SafeNativeArg $_ }) -join ' ')
     $psi.UseShellExecute = $false
     $psi.WorkingDirectory = if ($WorkingDirectory) { $WorkingDirectory } else { $Ctx.UserProfile }
-    $proc = [Diagnostics.Process]::Start($psi)
-    $proc.WaitForExit()
-    $script:LastAgyExit = $proc.ExitCode
+    Enter-CtrlGuard
+    try {
+        $proc = [Diagnostics.Process]::Start($psi)
+        $proc.WaitForExit()
+        $script:LastAgyExit = $proc.ExitCode
+    } finally { Exit-CtrlGuard }
 }
 
 function Invoke-KitInstall {
@@ -489,6 +514,9 @@ function Invoke-KitLogin {
     param($Ctx)
     $state = Get-LaunchableState $Ctx
     if (-not $state) { return 'blocked' }
+    # The folder picker clears the screen, so it comes before the guidance.
+    $folder = Select-StartFolder $Ctx
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Write-Host ''
     Write-KitLine '로그인 안내 (Google 계정)' 'White'
     Write-KitLine 'agy 를 켜면 저장된 로그인을 먼저 확인합니다. 없으면 브라우저가 열려 Google 로그인을 안내합니다.'
@@ -497,8 +525,6 @@ function Invoke-KitLogin {
     Write-KitLine '이 키트는 비밀번호나 키를 입력받지 않습니다.'
     if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수가 설정돼 있습니다(값은 읽어 표시하지 않습니다).' 'Yellow' }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    $folder = Select-StartFolder $Ctx
-    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Start-AgySession $Ctx $state $folder
     'started'
 }
@@ -507,6 +533,8 @@ function Invoke-KitLogout {
     param($Ctx)
     $state = Get-LaunchableState $Ctx
     if (-not $state) { return 'blocked' }
+    $folder = Select-StartFolder $Ctx
+    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Write-Host ''
     Write-KitLine '┌─ 로그아웃 따라 하기 ─────────────────────┐' 'Cyan'
     Write-KitLine '  1. agy 화면이 열리면   /logout   을 입력하고 Enter' 'White'
@@ -517,8 +545,6 @@ function Invoke-KitLogout {
         Write-KitLine '주의: GEMINI_API_KEY 환경 변수가 설정돼 있습니다. API 키 방식에서는 /logout 이 효과가 없습니다.' 'Yellow'
     }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    $folder = Select-StartFolder $Ctx
-    if (-not $folder) { Write-KitLine '취소했습니다.'; return 'cancelled' }
     Start-AgySession $Ctx $state $folder
     Write-KitLine '로그아웃이 됐는지는 키트가 확인할 수 없습니다.' 'Yellow'
     Write-KitLine '[3] 로그인에서 다시 켰을 때 로그인을 요청하면 로그아웃된 것입니다.'
@@ -642,6 +668,11 @@ function Protect-ReportText {
     $out = $Text
     foreach ($form in $Ctx.UserProfile, $Ctx.UserProfile.Replace('\', '/')) {
         $out = [regex]::Replace($out, '(?i)' + [regex]::Escape($form) + '(?=$|[\\/\s"'';,])', '%USERPROFILE%')
+    }
+    # The user name used as a whole folder name anywhere (for example on another drive).
+    $name = [IO.Path]::GetFileName($Ctx.UserProfile)
+    if ($name) {
+        $out = [regex]::Replace($out, '(?im)(?<=[\\/])' + [regex]::Escape($name) + '(?=$|[\\/\r\n"'';,|<>)])', '<user>')
     }
     # Any remaining name that follows a Users folder.
     [regex]::Replace($out, '(?i)([\\/]Users[\\/])[^\\/\r\n"'';|,<>]+', '${1}<user>')

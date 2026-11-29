@@ -83,7 +83,7 @@ It 'EOF during start cancels' {
     Assert-Equal 0 (Get-LaunchCalls $c).Count
 }
 It 'logout explains /logout and /exit and waits before starting without arguments' {
-    $c = New-LaunchContext -Answers '', '1', 'y'
+    $c = New-LaunchContext -Answers '1', 'y', ''
     $r = @{}
     $out = Get-Console { $r.V = Invoke-KitLogout -Ctx $c }
     Assert-Equal 'started' $r.V
@@ -91,7 +91,7 @@ It 'logout explains /logout and /exit and waits before starting without argument
     Assert-True $out.Contains('/exit')
     Assert-Equal 1 (Get-LaunchCalls $c).Count
     Assert-Equal '' @(Get-LaunchCalls $c)[0]
-    foreach ($stop in @(, @('0')) + @(, @())) {
+    foreach ($stop in @(@('0'), @(), @('1', 'y'), @('1', 'y', '0'))) {
         $c = New-LaunchContext -Answers $stop
         Assert-Equal 'cancelled' (Invoke-KitLogout -Ctx $c)
         Assert-Equal 0 (Get-LaunchCalls $c).Count
@@ -102,18 +102,50 @@ It 'API key presence is reported but its value never printed' {
     try {
         $env:GEMINI_API_KEY = 'SECRET-VALUE-12345'
         foreach ($fn in 'Invoke-KitLogout', 'Invoke-KitLogin') {
-            $c = New-LaunchContext -Answers '0'
+            $c = New-LaunchContext -Answers '1', 'y', '0'
             $out = Get-Console { & $fn -Ctx $c }
             Assert-True $out.Contains('GEMINI_API_KEY') $fn
             Assert-True (-not $out.Contains('SECRET-VALUE-12345')) "$fn leaked value"
         }
-        $c = New-LaunchContext -Answers '0'
+        $c = New-LaunchContext -Answers '1', 'y', '0'
         $out = Get-Console { Invoke-KitLogout -Ctx $c }
         Assert-True $out.Contains('효과가 없')
     } finally { $env:GEMINI_API_KEY = $old }
 }
 It 'login starts agy with no arguments after consent' {
-    $c = New-LaunchContext -Answers '', '1', 'y'
+    $c = New-LaunchContext -Answers '1', 'y', ''
     Assert-Equal 'started' (Invoke-KitLogin -Ctx $c)
     Assert-Equal '' @(Get-LaunchCalls $c)[0]
+}
+
+It 'sign-in and sign-out guidance is shown after the folder picker, right before agy opens' {
+    foreach ($case in @(@('Invoke-KitLogout', '/logout'), @('Invoke-KitLogin', '브라우저'))) {
+        $c = New-LaunchContext -Answers '1', 'y', '0'
+        $out = Get-Console { & $case[0] -Ctx $c }
+        $picker = $out.IndexOf('어느 폴더에서')
+        Assert-True ($picker -ge 0) 'picker not shown'
+        Assert-True ($out.IndexOf($case[1]) -gt $picker) "$($case[0]) guidance is before the picker and gets cleared"
+    }
+}
+It 'Ctrl+C inside agy does not stop the kit' {
+    $dir = New-TestRoot
+    $fake = New-FakeAgy (Join-Path $dir 'Local\agy\bin')
+    $child = Join-Path $dir 'child.ps1'
+    $mark = Join-Path $dir 'survived.txt'
+    $q = { param($v) "'" + $v.Replace("'", "''") + "'" }
+    $body = @(
+        # Test runners often inherit "ignore Ctrl+C". Clear it so this console behaves like a double-clicked window.
+        "Add-Type -Name N -Namespace KitTest -MemberDefinition '[DllImport(`"kernel32.dll`")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'",
+        "[void][KitTest.N]::SetConsoleCtrlHandler([IntPtr]::Zero, `$false)",
+        ". $(& $q (Join-Path $script:TestRepo 'menu.ps1')) -NoMenu",
+        "`$c = New-KitContext -LocalAppData $(& $q (Join-Path $dir 'Local')) -UserProfile $(& $q (Join-Path $dir 'home')) -Documents $(& $q (Join-Path $dir 'docs')) -PathStore @{}",
+        "Invoke-Agy -Ctx `$c -Exe $(& $q $fake) -Arguments 'ctrlc-selftest' -WorkingDirectory $(& $q $dir)",
+        "Start-Sleep -Milliseconds 500",
+        "[IO.File]::WriteAllText($(& $q $mark), ('code=' + `$script:LastAgyExit))"
+    ) -join "`r`n"
+    [IO.File]::WriteAllText($child, $body, (New-Object Text.UTF8Encoding($true)))
+    $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$child`"" -WindowStyle Hidden -PassThru
+    Assert-True ($p.WaitForExit(60000)) 'child console did not finish'
+    Assert-True ([IO.File]::Exists($mark)) 'the kit script was stopped by Ctrl+C'
+    Assert-Equal 'code=0' ([IO.File]::ReadAllText($mark))
 }
