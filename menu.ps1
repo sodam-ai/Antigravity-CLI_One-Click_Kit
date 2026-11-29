@@ -699,6 +699,216 @@ function Invoke-KitDiagnose {
 }
 #endregion
 
+#region Uninstall
+function New-PlanItem {
+    param([string]$Id, [string]$Path, [string]$Type)
+    $exists = switch ($Type) {
+        'file' { [IO.File]::Exists($Path) }
+        'pathentry' { $false }
+        default { [IO.Directory]::Exists($Path) }
+    }
+    [pscustomobject]@{ Id = $Id; Path = $Path; Type = $Type; Exists = $exists }
+}
+
+# The only list of things this kit may ever delete. Every path comes from the context roots.
+function Get-UninstallPlan {
+    param($Ctx, [int]$Stage)
+    $L = $Ctx.LocalAppData
+    $plan = @(
+        (New-PlanItem 'agyexe' ([IO.Path]::Combine($L, 'agy\bin\agy.exe')) 'file'),
+        (New-PlanItem 'bin' ([IO.Path]::Combine($L, 'agy\bin')) 'emptydir'),
+        (New-PlanItem 'agydir' ([IO.Path]::Combine($L, 'agy')) 'emptydir'),
+        # The parent 'antigravity' folder is never listed: on Windows it can hold other products' data.
+        (New-PlanItem 'stagingexe' ([IO.Path]::Combine($L, 'antigravity\staging\agy.exe')) 'file'),
+        (New-PlanItem 'staging' ([IO.Path]::Combine($L, 'antigravity\staging')) 'emptydir'),
+        (New-PlanItem 'path' (Get-AgyBinDir $Ctx) 'pathentry')
+    )
+    try {
+        $cur = & $Ctx.PathStore.Read
+        $plan[5].Exists = Test-PathHasDir -Value $cur.Value -Dir (Get-AgyBinDir $Ctx) -Ctx $Ctx
+    } catch {}
+    if ($Stage -eq 2) {
+        $plan += New-PlanItem 'clidata' ([IO.Path]::Combine($Ctx.UserProfile, '.gemini\antigravity-cli')) 'tree'
+        $plan += New-PlanItem 'kitdata' (Get-KitDataDir $Ctx) 'kitdata'
+    }
+    $plan
+}
+
+# Id, type and path must all equal the built-in plan.
+function Test-AllowedTarget {
+    param($Ctx, $Item)
+    foreach ($a in Get-UninstallPlan -Ctx $Ctx -Stage 2) {
+        if ($a.Id -ceq $Item.Id -and $a.Type -ceq $Item.Type -and $a.Path -eq $Item.Path) { return $true }
+    }
+    $false
+}
+
+function Remove-LinkOnly {
+    param([string]$Path, [IO.FileAttributes]$Attributes)
+    if ($Attributes -band [IO.FileAttributes]::Directory) { [IO.Directory]::Delete($Path, $false) }
+    else { [IO.File]::Delete($Path) }
+}
+
+# Deletes a folder without ever entering a link. Returns the list of failures.
+# Remove-Item -Recurse is not used: Windows PowerShell 5.1 can follow junctions.
+function Remove-TreeNoFollow {
+    param([string]$Path)
+    $failures = @()
+    try {
+        $attr = [IO.File]::GetAttributes($Path)
+        if ($attr -band [IO.FileAttributes]::ReparsePoint) { Remove-LinkOnly $Path $attr; return }
+        $entries = [IO.Directory]::GetFileSystemEntries($Path)
+    } catch { return "${Path}: $($_.Exception.Message)" }
+    foreach ($entry in $entries) {
+        try {
+            $a = [IO.File]::GetAttributes($entry)
+            if ($a -band [IO.FileAttributes]::ReparsePoint) { Remove-LinkOnly $entry $a }
+            elseif ($a -band [IO.FileAttributes]::Directory) { $failures += @(Remove-TreeNoFollow -Path $entry) }
+            else {
+                if ($a -band [IO.FileAttributes]::ReadOnly) { [IO.File]::SetAttributes($entry, [IO.FileAttributes]::Normal) }
+                [IO.File]::Delete($entry)
+            }
+        } catch { $failures += "${entry}: $($_.Exception.Message)" }
+    }
+    try {
+        if ($attr -band [IO.FileAttributes]::ReadOnly) { [IO.File]::SetAttributes($Path, [IO.FileAttributes]::Directory) }
+        [IO.Directory]::Delete($Path, $false)
+    } catch { $failures += "${Path}: $($_.Exception.Message)" }
+    $failures
+}
+
+function New-PlanResult {
+    param([string]$Id, [string]$Result, [string]$Detail = '')
+    [pscustomobject]@{ Id = $Id; Result = $Result; Detail = $Detail }
+}
+
+function Remove-KitData {
+    param([string]$Dir)
+    $failures = @()
+    foreach ($entry in [IO.Directory]::GetFileSystemEntries($Dir)) {
+        if ([IO.Path]::GetFileName($entry) -eq 'path-backup') { continue }
+        $a = [IO.File]::GetAttributes($entry)
+        if ($a -band [IO.FileAttributes]::Directory) { $failures += @(Remove-TreeNoFollow -Path $entry) }
+        else { try { [IO.File]::Delete($entry) } catch { $failures += "${entry}: $($_.Exception.Message)" } }
+    }
+    if (@([IO.Directory]::GetFileSystemEntries($Dir)).Count -eq 0) { [IO.Directory]::Delete($Dir, $false) }
+    $failures
+}
+
+function Invoke-PlanItem {
+    param($Ctx, $Item, $Done)
+    if (-not (Test-AllowedTarget -Ctx $Ctx -Item $Item)) { return New-PlanResult $Item.Id 'failed' "허용 목록에 없는 대상: $($Item.Path)" }
+    if ($Item.Type -eq 'pathentry') {
+        if (@($Done | Where-Object { $_.Id -eq 'agyexe' -and ($_.Result -eq 'failed' -or $_.Result -eq 'skipped') }).Count) {
+            return New-PlanResult $Item.Id 'skipped' '프로그램 파일이 남아 있어 PATH 는 그대로 둡니다.'
+        }
+        switch (Remove-UserPathDir -Ctx $Ctx -Dir $Item.Path) {
+            'changed' { return New-PlanResult $Item.Id 'removed' }
+            'unchanged' { return New-PlanResult $Item.Id 'absent' }
+            default { return New-PlanResult $Item.Id 'failed' 'PATH 를 바꾸지 못했습니다.' }
+        }
+    }
+    $there = if ($Item.Type -eq 'file') { [IO.File]::Exists($Item.Path) } else { [IO.Directory]::Exists($Item.Path) }
+    $root = if (Test-PathInside $Item.Path $Ctx.LocalAppData) { $Ctx.LocalAppData } else { $Ctx.UserProfile }
+    if (Test-HasReparseAncestor -Path $Item.Path -Root $root) {
+        return New-PlanResult $Item.Id 'skipped' "연결 폴더(바로가기식 폴더)가 포함돼 건드리지 않았습니다: $($Item.Path)"
+    }
+    if (-not $there) { return New-PlanResult $Item.Id 'absent' }
+    try {
+        switch ($Item.Type) {
+            'file' {
+                [IO.File]::Delete($Item.Path)
+                if ([IO.File]::Exists($Item.Path)) { return New-PlanResult $Item.Id 'failed' $Item.Path }
+            }
+            'emptydir' {
+                if (@([IO.Directory]::GetFileSystemEntries($Item.Path)).Count) { return New-PlanResult $Item.Id 'kept' "다른 파일이 있어 남겼습니다: $($Item.Path)" }
+                [IO.Directory]::Delete($Item.Path, $false)
+            }
+            'tree' {
+                $f = @(Remove-TreeNoFollow -Path $Item.Path)
+                if ($f.Count) { return New-PlanResult $Item.Id 'failed' "$($f.Count)개 항목을 지우지 못했습니다. 예: $($f[0])" }
+            }
+            'kitdata' {
+                $f = @(Remove-KitData -Dir $Item.Path)
+                if ($f.Count) { return New-PlanResult $Item.Id 'failed' "$($f.Count)개 항목을 지우지 못했습니다. 예: $($f[0])" }
+            }
+        }
+    } catch { return New-PlanResult $Item.Id 'failed' "$($Item.Path): $($_.Exception.Message)" }
+    New-PlanResult $Item.Id 'removed'
+}
+
+function Invoke-UninstallPlan {
+    param($Ctx, $Plan)
+    $results = @()
+    foreach ($item in $Plan) { $results += Invoke-PlanItem -Ctx $Ctx -Item $item -Done $results }
+    $results
+}
+
+$script:PlanNames = @{
+    agyexe = '프로그램 파일 agy.exe'; bin = '설치 폴더 bin (비었을 때만)'; agydir = '설치 폴더 agy (비었을 때만)'
+    stagingexe = '설치 임시 파일'; staging = '설치 임시 폴더 (비었을 때만)'; path = '사용자 PATH 의 agy 항목'
+    clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH 백업은 남김)'
+}
+
+function Test-UninstallBlocked {
+    param($Ctx)
+    if (Test-AgyRunning -Ctx $Ctx) {
+        Show-Problem -Cause 'agy 가 실행 중입니다. 키트는 프로그램을 강제로 끄지 않습니다.' -Fix 'agy 창을 모두 닫고 다시 시도하세요.' -NextKey '9'
+        return $true
+    }
+    $false
+}
+
+function Invoke-KitUninstall {
+    param($Ctx)
+    $state = Get-AgyState -Ctx $Ctx
+    if ($state.Kind -eq 'external' -or ($state.Kind -eq 'broken' -and $state.Exe -ne (Get-DefaultAgyPath $Ctx))) {
+        Show-Problem -Cause "다른 위치에 설치돼 있습니다: $($state.Exe)" -Fix '설치할 때 사용한 도구(예: winget)로 제거하세요.'
+        return 'blocked'
+    }
+    if (Test-UninstallBlocked $Ctx) { return 'blocked' }
+    $items = @(
+        @{ Key = '1'; Label = '프로그램만 지우기 (설정·대화 기록은 남김) - 기본' },
+        @{ Key = '2'; Label = '프로그램 + CLI 전용 데이터 지우기 (되돌릴 수 없음)' },
+        @{ Key = '0'; Label = '취소' }
+    )
+    $choice = Read-Choice -Ctx $Ctx -Items $items -DefaultKey '1' -Header { Write-Host ''; Write-KitLine '어디까지 지울까요?' 'White' }
+    if ($choice -ne '1' -and $choice -ne '2') { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    $plan = @(Get-UninstallPlan -Ctx $Ctx -Stage ([int]$choice))
+    Write-Host ''
+    Write-KitLine '지울 것 (지금 있는 것만):' 'Yellow'
+    $present = @($plan | Where-Object { $_.Exists })
+    if (-not $present.Count) { Write-KitLine '  없음' }
+    foreach ($p in $present) { Write-KitLine "  - $($script:PlanNames[$p.Id]): $($p.Path)" }
+    Write-KitLine '남길 것:' 'Green'
+    Write-KitLine '  - Gemini CLI 등 .gemini 폴더의 다른 자료와 공유 설정(config)'
+    Write-KitLine '  - Windows 자격 증명 관리자의 로그인 항목 (남아 있으며, 로그아웃한 것이 아닙니다)'
+    if ($choice -eq '1') { Write-KitLine '  - CLI 전용 데이터(대화 기록·설정)' }
+    Write-KitLine '  - 설치 때 바뀐 터미널 시작 설정은 되돌리지 않습니다.'
+    Write-KitLine '로그아웃도 원하면 취소한 뒤 [4] 로그아웃을 먼저 하세요.'
+    if ($choice -eq '2') {
+        Write-KitLine '주의: CLI 전용 폴더에 로그인 정보가 파일로 저장돼 있었다면 함께 삭제되어 다시 로그인해야 할 수 있습니다.' 'Yellow'
+        $ok = Confirm-Phrase $Ctx '전부삭제'
+    } else { $ok = Confirm-YesNo $Ctx '지울까요?' }
+    if (-not $ok) { Write-KitLine '취소했습니다. 아무것도 지우지 않았습니다.'; return 'cancelled' }
+    # agy may have been started while the confirmation was on screen.
+    if (Test-UninstallBlocked $Ctx) { return 'blocked' }
+    $results = @(Invoke-UninstallPlan -Ctx $Ctx -Plan $plan)
+    $label = @{ removed = '삭제됨'; absent = '원래 없음'; kept = '남김'; skipped = '건너뜀'; failed = '실패' }
+    Write-Host ''
+    foreach ($r in $results) {
+        $color = if ($r.Result -eq 'failed' -or $r.Result -eq 'skipped') { 'Red' } else { 'Gray' }
+        Write-KitLine ("[{0}] {1} {2}" -f $label[$r.Result], $script:PlanNames[$r.Id], $r.Detail) $color
+    }
+    if (@($results | Where-Object { $_.Result -eq 'failed' -or $_.Result -eq 'skipped' }).Count) {
+        Show-Result -Ok $false -Message '일부 항목이 남았습니다. 위의 이유를 확인하세요.' -NextKey '7'
+        return 'partial'
+    }
+    Show-Result -Ok $true -Message '제거 완료. 새로 여는 명령창부터 PATH 변경이 적용됩니다.'
+    'done'
+}
+#endregion
+
 #region UI
 function Write-KitLine {
     param([string]$Text = '', [string]$Color = 'Gray')
