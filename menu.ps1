@@ -57,7 +57,7 @@ function New-DefaultContext {
                 [pscustomobject]@{ Name = $_.ProcessName; Path = $p }
             }
         } `
-        -ReadLine { Read-Host } `
+        -ReadLine { [Console]::ReadLine() } `
         -RunInstaller {
             & powershell.exe -NoProfile -Command $script:InstallCommand | Out-Host
             $LASTEXITCODE
@@ -252,4 +252,172 @@ function Remove-UserPathDir {
 }
 #endregion
 
+#region UI
+function Write-KitLine {
+    param([string]$Text = '', [string]$Color = 'Gray')
+    Write-Host "  $Text" -ForegroundColor $Color
+}
+
+function Read-ChoiceTyped {
+    param($Ctx, $Items)
+    for ($try = 0; $try -lt 50; $try++) {
+        Write-Host '  번호를 입력하고 Enter: ' -NoNewline -ForegroundColor White
+        $line = & $Ctx.ReadLine
+        Write-Host ''
+        if ($null -eq $line) { return $null }
+        foreach ($i in $Items) { if ($i.Key -eq "$line".Trim()) { return $i.Key } }
+        Write-KitLine '목록에 있는 번호(또는 글자)를 입력해 주세요.' 'Yellow'
+    }
+    $null
+}
+
+function Read-ChoiceKeys {
+    param($Items, [string]$DefaultKey, [scriptblock]$Header)
+    $idx = 0
+    for ($i = 0; $i -lt $Items.Count; $i++) { if ($Items[$i].Key -eq $DefaultKey) { $idx = $i } }
+    while ($true) {
+        Clear-Host
+        if ($Header) { & $Header }
+        for ($i = 0; $i -lt $Items.Count; $i++) {
+            $text = '[{0}] {1}' -f $Items[$i].Key, $Items[$i].Label
+            if ($i -eq $idx) { Write-Host "  > $text " -ForegroundColor Black -BackgroundColor Cyan }
+            else { Write-Host "    $text" }
+        }
+        Write-Host ''
+        Write-KitLine '↑↓ 로 고르고 Enter, 또는 번호를 바로 누르세요.' 'DarkGray'
+        $key = [Console]::ReadKey($true)
+        if ($key.Key -eq 'UpArrow') { $idx = ($idx - 1 + $Items.Count) % $Items.Count }
+        elseif ($key.Key -eq 'DownArrow') { $idx = ($idx + 1) % $Items.Count }
+        elseif ($key.Key -eq 'Enter') { return $Items[$idx].Key }
+        elseif ($key.Key -eq 'Escape') { foreach ($i in $Items) { if ($i.Key -eq '0') { return '0' } } }
+        else { foreach ($i in $Items) { if ($i.Key -eq "$($key.KeyChar)") { return $i.Key } } }
+    }
+}
+
+function Read-Choice {
+    param($Ctx, $Items, [string]$DefaultKey, [scriptblock]$Header)
+    $Items = @($Items)
+    if ($Ctx.UseKeys) {
+        try { return Read-ChoiceKeys -Items $Items -DefaultKey $DefaultKey -Header $Header }
+        catch { $Ctx.UseKeys = $false }
+    }
+    if ($Header) { & $Header }
+    foreach ($i in $Items) { Write-KitLine ('[{0}] {1}' -f $i.Key, $i.Label) }
+    Write-Host ''
+    Read-ChoiceTyped $Ctx $Items
+}
+
+function Read-Text {
+    param($Ctx, [string]$Prompt)
+    Write-Host "  $Prompt " -NoNewline -ForegroundColor White
+    $line = & $Ctx.ReadLine
+    Write-Host ''
+    $line
+}
+
+function Confirm-YesNo {
+    param($Ctx, [string]$Prompt)
+    $line = Read-Text $Ctx "$Prompt (Y 를 입력하면 진행, 그 밖에는 취소):"
+    "$line".Trim() -eq 'y'
+}
+
+function Confirm-Phrase {
+    param($Ctx, [string]$Phrase)
+    $line = Read-Text $Ctx "진행하려면 '$Phrase' 를 그대로 입력하세요 (그 밖에는 취소):"
+    "$line" -ceq $Phrase
+}
+
+function Wait-Return {
+    param($Ctx)
+    [void](Read-Text $Ctx 'Enter 를 누르면 메뉴로 돌아갑니다.')
+}
+
+function Show-Result {
+    param([bool]$Ok, [string]$Message, [string]$NextKey)
+    Write-Host ''
+    if ($Ok) { Write-KitLine "[성공] $Message" 'Green' } else { Write-KitLine "[실패] $Message" 'Red' }
+    if ($NextKey) { Write-KitLine "다음: [$NextKey]번" 'Cyan' }
+}
+
+function Show-Problem {
+    param([string]$Cause = '원인 미확인', [string]$Fix, [string]$NextKey)
+    Write-Host ''
+    Write-KitLine "원인: $Cause" 'Yellow'
+    if ($Fix) { Write-KitLine "해결: $Fix" }
+    if ($NextKey) { Write-KitLine "다음: [$NextKey]번" 'Cyan' }
+}
+
+$script:MainItems = @(
+    @{ Key = '1'; Label = '설치하기' }, @{ Key = '2'; Label = '시작하기' }, @{ Key = '3'; Label = '로그인' },
+    @{ Key = '4'; Label = '로그아웃' }, @{ Key = '5'; Label = '업데이트' }, @{ Key = '6'; Label = '버전 확인' },
+    @{ Key = '7'; Label = '문제 진단' }, @{ Key = '8'; Label = '도움말' }, @{ Key = '9'; Label = '제거' },
+    @{ Key = 'A'; Label = '고급 기능' }, @{ Key = '0'; Label = '끝내기' }
+)
+
+function Get-StateText {
+    param($State)
+    switch ($State.Kind) {
+        'missing' { '설치 안 됨' }
+        'broken' { '설치 파일은 있지만 실행되지 않음' }
+        'external' { "설치됨(다른 위치) · 버전 $($State.Version)" }
+        default {
+            $t = "설치됨 · 버전 $($State.Version)"
+            if (-not $State.PathRegistered) { $t += ' · PATH(명령 찾기 목록) 등록 필요' }
+            $t
+        }
+    }
+}
+
+function Invoke-MenuKey {
+    param($Ctx, [string]$Key)
+    if (@('2', '3', '4', '5', '6', 'A') -contains $Key) {
+        if ((Get-AgyState -Ctx $Ctx).Kind -eq 'missing') {
+            Show-Problem -Cause 'Antigravity CLI 가 아직 설치되어 있지 않습니다.' -Fix '먼저 [1] 설치하기를 실행하세요.' -NextKey '1'
+            return
+        }
+    }
+    switch ($Key) {
+        '1' { $null = Invoke-KitInstall -Ctx $Ctx }
+        '2' { $null = Invoke-KitStart -Ctx $Ctx }
+        '3' { $null = Invoke-KitLogin -Ctx $Ctx }
+        '4' { $null = Invoke-KitLogout -Ctx $Ctx }
+        '5' { $null = Invoke-KitUpdate -Ctx $Ctx }
+        '6' { $null = Show-KitVersion -Ctx $Ctx }
+        '7' { $null = Invoke-KitDiagnose -Ctx $Ctx }
+        '8' { $null = Show-KitHelp -Ctx $Ctx }
+        '9' { $null = Invoke-KitUninstall -Ctx $Ctx }
+        'A' { $null = Invoke-KitAdvanced -Ctx $Ctx }
+    }
+}
+
+function Show-MainMenu {
+    param($Ctx)
+    while ($true) {
+        $state = Get-AgyState -Ctx $Ctx
+        $recommended = Get-RecommendedKey -State $state
+        $header = {
+            Write-Host ''
+            Write-KitLine 'Antigravity CLI 원클릭 키트 (비공식)' 'White'
+            Write-KitLine ("상태: {0}    추천: {1}번" -f (Get-StateText $state), $recommended) 'Cyan'
+            Write-KitLine '─────────────────────────────' 'DarkGray'
+        }
+        $key = Read-Choice -Ctx $Ctx -Items $script:MainItems -DefaultKey $recommended -Header $header
+        if ($null -eq $key -or $key -eq '0') { return }
+        try { Invoke-MenuKey -Ctx $Ctx -Key $key }
+        catch { Show-Problem -Cause "예상하지 못한 오류: $($_.Exception.Message)" -Fix '[7] 문제 진단으로 상태를 확인하세요.' -NextKey '7' }
+        Wait-Return $Ctx
+    }
+}
+#endregion
+
 if ($NoMenu) { return }
+
+try {
+    try { $Host.UI.RawUI.WindowTitle = 'Antigravity CLI One-Click Kit (unofficial)' } catch {}
+    Show-MainMenu -Ctx (New-DefaultContext)
+    exit 0
+} catch {
+    Write-Host "  키트를 시작하지 못했습니다: $($_.Exception.Message)" -ForegroundColor Red
+    [void](Read-Host '  Enter 를 누르면 닫습니다')
+    exit 0
+}
