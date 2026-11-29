@@ -182,4 +182,74 @@ function Test-AgyRunning {
 }
 #endregion
 
+#region Path
+# Closures below must use only .NET and cmdlets: script functions are not visible inside them.
+function New-RegistryPathStore {
+    param([string]$SubKey = 'Environment', [switch]$NoNotify)
+    $notify = -not $NoNotify
+    @{
+        Read  = {
+            $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($SubKey)
+            if (-not $k) { return @{ Exists = $false; Value = ''; Kind = $null } }
+            try {
+                if ($k.GetValueNames() -notcontains 'Path') { return @{ Exists = $false; Value = ''; Kind = $null } }
+                $v = $k.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                @{ Exists = $true; Value = [string]$v; Kind = [string]$k.GetValueKind('Path') }
+            } finally { $k.Close() }
+        }.GetNewClosure()
+        Write = {
+            param($Value, $Kind)
+            $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($SubKey)
+            try { $k.SetValue('Path', [string]$Value, [Microsoft.Win32.RegistryValueKind]$Kind) } finally { $k.Close() }
+            if ($notify) {
+                # Setting and clearing a temporary user variable tells Windows the environment changed.
+                [Environment]::SetEnvironmentVariable('AgyKitRefresh', '1', 'User')
+                [Environment]::SetEnvironmentVariable('AgyKitRefresh', $null, 'User')
+            }
+        }.GetNewClosure()
+    }
+}
+
+function Get-KitDataDir($Ctx) { [IO.Path]::Combine($Ctx.LocalAppData, 'AgyOneClickKit') }
+
+function Save-PathBackup {
+    param($Ctx, $Current)
+    $dir = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'path-backup')
+    [void][IO.Directory]::CreateDirectory($dir)
+    $file = [IO.Path]::Combine($dir, ('path-{0}.txt' -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff')))
+    $body = "Exists={0}`r`nKind={1}`r`nValue={2}`r`n" -f $Current.Exists, $Current.Kind, $Current.Value
+    [IO.File]::WriteAllText($file, $body, (New-Object Text.UTF8Encoding($true)))
+}
+
+function Set-UserPathValue {
+    param($Ctx, $Current, [string]$NewValue)
+    try {
+        Save-PathBackup $Ctx $Current
+        $kind = if ($Current.Exists -and $Current.Kind) { $Current.Kind } else { 'ExpandString' }
+        & $Ctx.PathStore.Write $NewValue $kind
+        $after = & $Ctx.PathStore.Read
+        if ($after.Value -ceq $NewValue) { return 'changed' }
+        'failed'
+    } catch { 'failed' }
+}
+
+function Add-UserPathDir {
+    param($Ctx, [string]$Dir)
+    try { $cur = & $Ctx.PathStore.Read } catch { return 'failed' }
+    $value = if ($cur.Exists) { [string]$cur.Value } else { '' }
+    if (Test-PathHasDir -Value $value -Dir $Dir -Ctx $Ctx) { return 'unchanged' }
+    $new = if (-not $value) { $Dir } elseif ($value.EndsWith(';')) { $value + $Dir } else { "$value;$Dir" }
+    Set-UserPathValue $Ctx $cur $new
+}
+
+function Remove-UserPathDir {
+    param($Ctx, [string]$Dir)
+    try { $cur = & $Ctx.PathStore.Read } catch { return 'failed' }
+    if (-not $cur.Exists -or -not (Test-PathHasDir -Value $cur.Value -Dir $Dir -Ctx $Ctx)) { return 'unchanged' }
+    $want = ConvertTo-ComparablePath $Dir
+    $kept = @(([string]$cur.Value -split ';') | Where-Object { -not ($_.Trim() -and (Expand-KitPathEntry $Ctx $_) -eq $want) })
+    Set-UserPathValue $Ctx $cur ($kept -join ';')
+}
+#endregion
+
 if ($NoMenu) { return }
