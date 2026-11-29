@@ -3,6 +3,7 @@
 #region Context
 $script:InstallCommand = 'irm https://antigravity.google/cli/install.ps1 | iex'
 $script:KitVersion = '0.9.0'
+$script:WindowTitle = '안티그래비티 CLI 원클릭 키트 (비공식)'
 
 function Assert-SafeRoot {
     param([string]$Path, [string]$Name)
@@ -29,9 +30,11 @@ function New-KitContext {
         [scriptblock]$TestUrl = { param($u) $false },
         [string]$WindowsDir = $env:SystemRoot,
         [string[]]$ProgramDirs = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData),
-        [bool]$UseKeys = $false
+        [bool]$UseKeys = $false,
+        [bool]$IsElevated = $false
     )
     @{
+        IsElevated   = $IsElevated
         LocalAppData = Assert-SafeRoot $LocalAppData 'LocalAppData'
         UserProfile  = Assert-SafeRoot $UserProfile 'UserProfile'
         Documents    = Assert-SafeRoot $Documents 'Documents'
@@ -71,7 +74,23 @@ function New-DefaultContext {
                 $true
             } catch { Resolve-UrlError $_.Exception }
         } `
-        -UseKeys (-not [Console]::IsInputRedirected)
+        -UseKeys (-not [Console]::IsInputRedirected) `
+        -IsElevated (Test-ProcessElevated)
+}
+
+# Only reads the current token. The kit never raises its own rights.
+function Test-ProcessElevated {
+    try {
+        $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+        $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch { $false }
+}
+
+function Get-HeaderNotices {
+    param($Ctx)
+    if ($Ctx.IsElevated) {
+        '지금 관리자 권한으로 실행 중입니다. 이 키트는 관리자 권한이 필요 없습니다. 일반 실행을 권장합니다.'
+    }
 }
 #endregion
 
@@ -1345,6 +1364,7 @@ function Show-MainMenu {
             Write-Host ''
             Write-KitLine "Antigravity CLI 원클릭 키트 (비공식) · $($script:KitVersion) 시험판" 'White'
             Write-KitLine ("상태: {0}    추천: {1}번" -f (Get-StateText $state), $recommended) 'Cyan'
+            foreach ($notice in @(Get-HeaderNotices -Ctx $Ctx)) { Write-KitLine $notice 'Yellow' }
             Write-KitLine '─────────────────────────────' 'DarkGray'
         }
         $key = Read-Choice -Ctx $Ctx -Items $script:MainItems -DefaultKey $recommended -Header $header -ConfirmEscape
@@ -1363,7 +1383,7 @@ function Show-MainMenu {
 if ($NoMenu) { return }
 
 try {
-    try { $Host.UI.RawUI.WindowTitle = 'Antigravity CLI One-Click Kit (unofficial)' } catch {}
+    try { $Host.UI.RawUI.WindowTitle = $script:WindowTitle } catch {}
     Show-MainMenu -Ctx (New-DefaultContext)
     exit 0
 } catch {
