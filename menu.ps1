@@ -229,6 +229,8 @@ function Get-RecommendedKey {
     if ($State.Kind -eq 'missing') { return '1' }
     if ($State.Kind -eq 'broken') { return '7' }
     if ($State.Kind -eq 'default' -and -not $State.PathRegistered) { return '7' }
+    # With an API key the Google sign-in is not needed.
+    if ($State.Login -eq 'out' -and -not $env:GEMINI_API_KEY) { return '4' }
     '1'
 }
 
@@ -719,17 +721,41 @@ function Invoke-KitLogin {
     if (-not $state) { return 'blocked' }
     $folder = Get-LoginFolder $Ctx
     if (-not $folder) { Show-LoginFolderProblem; return 'blocked' }
+    $status = Get-AgyLoginStatus -Exe $state.Exe
+    if ($status -eq 'in') {
+        Write-KitLine '이미 로그인돼 있습니다.' 'Green'
+        Write-KitLine '다른 계정으로 바꾸려면 [5] 로그아웃을 한 뒤 [4] 로그인을 다시 누르세요.'
+        return 'started'
+    }
     Write-Host ''
     Write-KitLine '로그인 안내 (Google 계정)' 'White'
-    Write-KitLine 'agy 를 켜면 저장된 로그인을 먼저 확인합니다. 없으면 브라우저가 열려 Google 로그인을 안내합니다.'
-    Write-KitLine '브라우저에서 로그인을 마친 뒤 이 창으로 돌아오세요. 끝낼 때는 /exit 를 입력합니다.'
+    if ($status -eq 'unsupported') {
+        Write-KitLine 'agy 를 켜면 저장된 로그인을 먼저 확인합니다. 없으면 브라우저가 열려 Google 로그인을 안내합니다.'
+        Write-KitLine '브라우저에서 로그인을 마친 뒤 이 창으로 돌아오세요. 끝낼 때는 /exit 를 입력합니다.'
+    } else {
+        Write-KitLine 'agy login 을 실행합니다. 브라우저가 열리면 Google 로그인을 마친 뒤 이 창으로 돌아오세요.'
+        Write-KitLine '영어 대화 화면이 열린 채로 있으면 /exit 를 입력해 닫으세요.'
+    }
     Write-KitLine 'API 키나 회사(Google Cloud) 계정은 공식 문서를 보세요: https://antigravity.google/docs'
     Write-KitLine '이 키트는 비밀번호나 키를 입력받지 않습니다.'
     if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수가 설정돼 있습니다(값은 읽어 표시하지 않습니다).' 'Yellow' }
     if (-not (Wait-StartConsent $Ctx)) { Write-KitLine '취소했습니다.'; return 'cancelled' }
-    Set-GuideSeen $Ctx
-    if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
-    'started'
+    if ($status -eq 'unsupported') {
+        Set-GuideSeen $Ctx
+        if (-not (Start-AgySession $Ctx $state $folder)) { return 'cancelled' }
+        return 'started'
+    }
+    $arguments = @('login')
+    while ($true) {
+        Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments $arguments -WorkingDirectory $folder
+        if ((Get-AgyLoginStatus -Exe $state.Exe) -eq 'in') {
+            Show-Result -Ok $true -Message '로그인을 확인했습니다.' -NextKey '1'
+            return 'started'
+        }
+        Show-Result -Ok $false -Message '로그인을 확인하지 못했습니다.' -NextKey '4'
+        if ($arguments.Count -gt 1 -or -not (Confirm-YesNo $Ctx '브라우저가 열리지 않았나요? 주소를 복사해 로그인하는 방식으로 다시 할까요?')) { return 'failed' }
+        $arguments = @('login', '--no-browser')
+    }
 }
 
 function Invoke-KitLogout {
@@ -738,6 +764,20 @@ function Invoke-KitLogout {
     if (-not $state) { return 'blocked' }
     $folder = Get-LoginFolder $Ctx
     if (-not $folder) { Show-LoginFolderProblem; return 'blocked' }
+    $status = Get-AgyLoginStatus -Exe $state.Exe
+    if ($status -eq 'out') { Write-KitLine '이미 로그아웃 상태입니다.' 'Green'; return 'done' }
+    if ($status -ne 'unsupported') {
+        Write-Host ''
+        Write-KitLine 'agy logout 으로 저장된 로그인 정보를 지웁니다.' 'White'
+        Write-KitLine '주의: 이 Windows 계정에서 쓰는 다른 agy 창과 작업도 함께 로그아웃됩니다.' 'Yellow'
+        if (Test-AgyRunning -Ctx $Ctx) { Write-KitLine '지금 실행 중인 agy 가 있습니다. 그 작업이 끝난 뒤에 하는 것을 권합니다.' 'Yellow' }
+        if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수는 로그아웃해도 남습니다.' 'Yellow' }
+        if (-not (Confirm-YesNo $Ctx '로그아웃할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+        Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments 'logout' -WorkingDirectory $folder
+        if ((Get-AgyLoginStatus -Exe $state.Exe) -eq 'out') { Show-Result -Ok $true -Message '로그아웃을 확인했습니다.'; return 'done' }
+        Show-Result -Ok $false -Message '로그아웃을 확인하지 못했습니다. 위의 agy 메시지를 확인하세요.' -NextKey '7'
+        return 'failed'
+    }
     Write-Host ''
     Write-KitLine '┌─ 로그아웃 따라 하기 ─────────────────────┐' 'Cyan'
     Write-KitLine '  1. agy 화면이 열리면   /logout   을 입력하고 Enter' 'White'
@@ -874,6 +914,13 @@ function Get-KitDiagnosis {
     }
     if ($s.Version) { $items += New-DiagItem 'version' '버전' 'ok' $s.Version }
     else { $items += New-DiagItem 'version' '버전' 'unknown' '확인하지 못했습니다.' }
+    if ($s.Kind -eq 'default' -or $s.Kind -eq 'external') {
+        switch (Get-AgyLoginStatus -Exe $s.Exe) {
+            'in' { $items += New-DiagItem 'login' '로그인' 'ok' '로그인됨' }
+            'out' { $items += New-DiagItem 'login' '로그인' 'warn' '로그인 안 됨' '[4] 로그인을 하세요.' '4' }
+            'unknown' { $items += New-DiagItem 'login' '로그인' 'unknown' '확인하지 못했습니다.' }
+        }
+    }
 
     $others = @()
     foreach ($entry in ("$($Ctx.SearchPath)" -split ';')) {
@@ -1423,6 +1470,7 @@ $script:ViewNotes = @{
     '4' = '아래는 설치한 플러그인(추가 기능) 목록입니다. 비어 있으면 설치한 것이 없습니다.'
     '5' = '아래는 연결해 둔 외부 도구(MCP) 목록입니다.'
     '6' = '아래는 저장된 대화와 차지하는 용량입니다. 대화 ID 는 [3] 폴더 바꿔 시작에서 쓸 수 있습니다.'
+    'U' = '아래는 내 계정의 사용량(한도) 정보입니다. 로그인돼 있어야 나옵니다.'
 }
 
 function Invoke-KitAdvanced {
@@ -1432,8 +1480,13 @@ function Invoke-KitAdvanced {
     $views = @{ '1' = @('models'); '2' = @('agents'); '3' = @('changelog'); '4' = @('plugin', 'list'); '5' = @('mcp', 'list'); '6' = @('conversations', 'list') }
     $pluginVerbs = @{ '8' = 'install'; '9' = 'uninstall'; 'E' = 'enable'; 'D' = 'disable' }
     $mcpVerbs = @{ 'R' = 'remove'; 'N' = 'enable'; 'F' = 'disable' }
+    $menu = $script:AdvancedItems
+    if (Test-AgyCommand -Exe $state.Exe -Name 'usage') {
+        $menu = @($script:AdvancedItems | ForEach-Object { $_; if ($_.Key -eq '6') { @{ Key = 'U'; Label = '사용량(계정 한도) 보기' } } })
+        $views['U'] = @('usage')
+    }
     while ($true) {
-        $key = Read-Choice -Ctx $Ctx -Items $script:AdvancedItems -Header { Write-Host ''; Write-KitLine '고급 기능' 'White' }
+        $key = Read-Choice -Ctx $Ctx -Items $menu -Header { Write-Host ''; Write-KitLine '고급 기능' 'White' }
         if ($null -eq $key -or $key -eq '0') { return }
         if ($views.ContainsKey($key)) { Write-KitLine $script:ViewNotes[$key] 'Cyan'; Invoke-AdvAgy $Ctx $state $views[$key] }
         elseif ($key -eq '7') {
@@ -1472,8 +1525,8 @@ function Show-KitHelp {
         '[1] 바로 시작      : 시작 폴더에서 새 대화 (미설치면 설치)',
         '[2] 이어서 하기    : 같은 폴더의 마지막 대화',
         '[3] 폴더 바꿔 시작 : 폴더 선택 → 새 대화 · 이어서 · 대화 ID',
-        '[4] 로그인         : agy 를 켜서 Google 로그인',
-        '[5] 로그아웃       : agy 화면에서 /logout 입력 안내',
+        '[4] 로그인         : Google 로그인 (옛 agy 는 화면을 켜서 로그인)',
+        '[5] 로그아웃       : 저장된 로그인 지우기 (옛 agy 는 /logout 입력 안내)',
         '[6] 업데이트       : agy update 실행',
         '[7] 문제 진단      : 설치 위치·버전 점검, PATH·업데이트 잠금 복구',
         '[8] 도움말         : 지금 이 화면',
@@ -1501,12 +1554,13 @@ function Show-RawAgyHelp {
     if (-not (Confirm-YesNo $Ctx '원문 도움말을 볼까요?')) { Write-KitLine '취소했습니다.'; return }
     $text = Get-AgyText -Exe $State.Exe -Arguments '--help'
     if (-not $text) { Show-Problem -Cause 'agy 도움말을 읽지 못했습니다.' -Fix '문제 진단으로 상태를 확인하세요.' -NextKey '7'; return }
-    Write-KitLine '화살표(→) 줄은 키트가 붙인 한글 설명입니다 (agy 1.5.19 기준). 설명이 없는 줄은 원문만 보입니다.' 'Cyan'
+    Write-KitLine '화살표(→) 줄은 키트가 붙인 한글 설명입니다 (agy 1.6.4 기준). 설명이 없는 줄은 원문만 보입니다.' 'Cyan'
     foreach ($line in @(Format-AnnotatedHelp -Text $text)) { Write-Host $line }
 }
 
-# Reads what agy prints (help may go to standard error) instead of letting it write to the screen.
-function Get-AgyText {
+# Runs agy without a window of its own and with nothing on its input, so it can never wait
+# for typing. Returns the exit code and the printed text, or nothing when it did not finish.
+function Invoke-AgyCaptured {
     param([string]$Exe, [string[]]$Arguments)
     try {
         $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -1515,25 +1569,54 @@ function Get-AgyText {
         $psi.UseShellExecute = $false
         $psi.RedirectStandardOutput = $true
         $psi.RedirectStandardError = $true
+        $psi.RedirectStandardInput = $true
         $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
         $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
         $psi.CreateNoWindow = $true
         $proc = [Diagnostics.Process]::Start($psi)
+        $proc.StandardInput.Close()
         $out = $proc.StandardOutput.ReadToEndAsync()
         $err = $proc.StandardError.ReadToEndAsync()
         if (-not $proc.WaitForExit(20000)) { try { $proc.Kill() } catch {}; return $null }
-        $text = (@($out.Result, $err.Result) | Where-Object { $_ }) -join "`n"
-        if ($text.Trim()) { return $text }
-        $null
+        # A background program started by agy could keep the output open, so reading is bounded.
+        [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($out, $err), 3000)
+        $text = (@($out, $err) | Where-Object { $_.IsCompleted -and $_.Result } | ForEach-Object { $_.Result }) -join "`n"
+        @{ Exit = $proc.ExitCode; Text = $text }
     } catch { $null }
 }
 
+# Reads what agy prints (help may go to standard error) instead of letting it write to the screen.
+function Get-AgyText {
+    param([string]$Exe, [string[]]$Arguments)
+    $r = Invoke-AgyCaptured -Exe $Exe -Arguments $Arguments
+    if ($r -and $r.Text.Trim()) { return $r.Text }
+    $null
+}
+
+# agy 1.6 added login, logout and usage. An older agy is asked first, because a word it does
+# not know could be taken as a question for the AI.
+function Test-AgyCommand {
+    param([string]$Exe, [string]$Name)
+    $r = Invoke-AgyCaptured -Exe $Exe -Arguments 'help', $Name
+    [bool]($r -and $r.Exit -eq 0 -and $r.Text -match "(?m)^Usage:.*\s$Name(\s|$)")
+}
+
+# 'in', 'out', 'unknown', or 'unsupported' (old agy). Only the exit code is used: the text
+# holds the account e-mail, which the kit never shows or stores.
+function Get-AgyLoginStatus {
+    param([string]$Exe)
+    if (-not (Test-AgyCommand -Exe $Exe -Name 'login')) { return 'unsupported' }
+    $r = Invoke-AgyCaptured -Exe $Exe -Arguments 'login', '--status'
+    if (-not $r) { return 'unknown' }
+    switch ($r.Exit) { 0 { 'in' } 1 { 'out' } default { 'unknown' } }
+}
+
 $script:RiskNote = '위험: 이 키트는 사용하지 않음. '
-# Korean meanings for names listed by agy 1.5.19 help. Used only to annotate that text.
+# Korean meanings for names listed by agy 1.6.4 help. Used only to annotate that text.
 $script:HelpNotes = @{
     '--add-dir' = '작업 폴더를 더 추가'; '--agent' = '이번 대화에 쓸 에이전트'; '-c' = '--continue 의 짧은 이름'
     '--continue' = '마지막 대화 이어서'; '--conversation' = '대화 ID 로 이어서'; '--disable-slash-commands' = '한 번 실행 모드에서 / 명령 끄기'
-    '--effort' = '생각하는 정도(low ~ max)'; '-i' = '--prompt-interactive 의 짧은 이름'; '--input-format' = '한 번 실행 모드의 입력 형식'
+    '--effort' = '생각하는 정도(none, low ~ max)';'-i' = '--prompt-interactive 의 짧은 이름'; '--input-format' = '한 번 실행 모드의 입력 형식'
     '--json-schema' = '결과 형식을 정하는 틀(개발자용)'; '--log-file' = '기록 파일 위치 바꾸기'; '--mode' = '실행 방식(accept-edits, auto, plan)'
     '--model' = '이번 대화에 쓸 모델'; '--new-project' = '새 프로젝트 만들기'; '--output-format' = '한 번 실행 모드의 출력 형식'
     '-p' = '--print 의 짧은 이름'; '--print' = '질문 한 번만 실행하고 결과 출력'; '--print-timeout' = '한 번 실행의 시간 제한'
@@ -1549,6 +1632,11 @@ $script:HelpNotes = @{
     'mic-serve' = $script:RiskNote + '이 PC 의 마이크를 다른 컴퓨터에 제공합니다.'
     'remote-control' = $script:RiskNote + '원격 조종용 배경 프로그램을 관리합니다.'
     'acp' = $script:RiskNote + '편집 프로그램 연동용 서버입니다.'
+    '--hub' = $script:RiskNote + '검은 창 대신 이 PC 의 포트에 웹 화면을 엽니다.'
+    '--hub-port' = $script:RiskNote + '--hub 웹 화면의 포트 번호입니다.'
+    '--server' = '이미 켜진 공유 배경 프로그램에 연결(없으면 실패)'; '--no-server' = '공유 배경 프로그램 없이 단독 실행'
+    'agentview' = '모든 대화와 내 확인을 기다리는 일 보기'; 'server' = '공유 배경 프로그램 관리'
+    'login' = '로그인'; 'logout' = '로그아웃(저장된 로그인 삭제)'; 'usage' = '계정 사용량(한도) 보기'
 }
 
 # Every original line is kept. A note is added only under a line that lists a known name:
@@ -1573,7 +1661,7 @@ function Write-KitLine {
 # Used for choosing menu items only, never for Y confirmations.
 $script:JamoKeys = @{
     'ㅁ' = 'A'; 'ㅇ' = 'D'; 'ㄷ' = 'E'; 'ㄹ' = 'F'; 'ㅗ' = 'H'
-    'ㅑ' = 'I'; 'ㅡ' = 'M'; 'ㅜ' = 'N'; 'ㅔ' = 'P'; 'ㄱ' = 'R'; 'ㄴ' = 'S'
+    'ㅑ' = 'I'; 'ㅡ' = 'M'; 'ㅜ' = 'N'; 'ㅔ' = 'P'; 'ㄱ' = 'R'; 'ㄴ' = 'S'; 'ㅕ' = 'U'
 }
 
 function Resolve-MenuKey {
@@ -1752,7 +1840,7 @@ function Get-MainItems {
         @{ Key = '3'; Label = '폴더 바꿔 시작'; Desc = '폴더를 고른 뒤 시작' },
         @{ Header = '[ 계정 ]' },
         @{ Key = '4'; Label = '로그인'; Desc = 'Google 계정으로 로그인' },
-        @{ Key = '5'; Label = '로그아웃'; Desc = '로그아웃 방법 안내' },
+        @{ Key = '5'; Label = '로그아웃'; Desc = '저장된 로그인 지우기' },
         @{ Header = '[ 관리 ]' },
         @{ Key = '6'; Label = '업데이트'; Desc = '새 버전으로 바꾸기' }
     ) + $manage + @(
@@ -1818,6 +1906,10 @@ function Get-MainHeaderLines {
         # The notice is long, so it is printed one sentence per line.
         foreach ($part in ($notice -split '(?<=\.) ')) { $lines += @{ Text = $part; Color = 'Yellow' } }
     }
+    if ($State.Login -and $State.Login -ne 'unsupported') {
+        $text = switch ($State.Login) { 'in' { '됨' } 'out' { '안 됨' } default { '확인 못 함' } }
+        $lines += @{ Text = "로그인: $text"; Color = if ($State.Login -eq 'in') { 'Cyan' } else { 'Yellow' } }
+    }
     $lines += @{ Text = '─────────────────────────────'; Color = 'DarkGray' }
     $lines
 }
@@ -1868,6 +1960,7 @@ function Show-MainMenu {
         # The version check can take up to 20 seconds (for example while antivirus scans the program).
         Write-KitLine '상태를 확인하는 중입니다. 잠시만 기다려 주세요.' 'DarkGray'
         $state = Get-AgyState -Ctx $Ctx
+        if ($state.Kind -eq 'default' -or $state.Kind -eq 'external') { $state.Login = Get-AgyLoginStatus -Exe $state.Exe }
         $recommended = Get-RecommendedKey -State $state
         $headerLines = @(Get-MainHeaderLines -Ctx $Ctx -State $state -Recommended $recommended)
         $header = { foreach ($h in $headerLines) { Write-KitLine $h.Text $h.Color } }
