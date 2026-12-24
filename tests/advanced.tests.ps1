@@ -56,6 +56,25 @@ It 'mcp add refuses secret options and dash-leading name or command' {
     Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', '--header', '', 'y', '').Count 'command'
     Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', 'cmd', 'a"b', '', 'y', '').Count 'quote'
 }
+It 'mcp add refuses secret values glued to the short options' {
+    foreach ($flag in '-eKEY=V', '-HAuthorization:x', '-HX-Key=1') {
+        Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', 'cmd', $flag, '', 'y', '').Count $flag
+    }
+}
+It 'mcp add still passes ordinary options that merely start with -e or -H' {
+    foreach ($flag in '-enable', '-Help', '-y') {
+        Assert-Equal "mcp|add|n|--|cmd|$flag" (Invoke-Adv -Answers 'M', 'n', 'cmd', $flag, '', 'y', '')[0] $flag
+    }
+}
+It 'over-long typed values are refused before agy is started' {
+    $long = 'a' * 40000
+    Assert-Equal $false (Test-UserToken $long) 'token'
+    Assert-Equal $true (Test-UserToken ('a' * 2000)) 'limit'
+    Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', $long, '', 'y', '').Count 'command'
+    Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', 'cmd', $long, '', 'y', '').Count 'extra line'
+    $many = @('M', 'n', 'cmd') + @(1..10 | ForEach-Object { 'b' * 1000 }) + @('', 'y', '')
+    Assert-Equal 0 (Invoke-Adv -Answers $many).Count 'many lines'
+}
 It 'mcp add stops on EOF without running' {
     Assert-Equal 0 (Invoke-Adv -Answers 'M', 'n', 'cmd', 'arg').Count
 }

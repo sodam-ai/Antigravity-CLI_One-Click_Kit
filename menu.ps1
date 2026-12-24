@@ -1402,14 +1402,15 @@ function Invoke-KitUninstall {
 #region Advanced
 function Test-UserToken {
     param([string]$Value)
-    (-not [string]::IsNullOrWhiteSpace($Value)) -and (-not $Value.StartsWith('-')) -and (-not $Value.Contains('"'))
+    # The length cap keeps the Windows command line limit from surfacing as an English error.
+    (-not [string]::IsNullOrWhiteSpace($Value)) -and ($Value.Length -le 2000) -and (-not $Value.StartsWith('-')) -and (-not $Value.Contains('"'))
 }
 
 function Read-UserToken {
     param($Ctx, [string]$Prompt)
     $v = "$(Read-Text $Ctx $Prompt)".Trim()
     if (Test-UserToken $v) { return $v }
-    Show-Problem -Cause '비어 있거나, - 로 시작하거나, 큰따옴표가 든 값입니다.' -Fix '이름이나 주소만 입력하세요.'
+    Show-Problem -Cause '비어 있거나, - 로 시작하거나, 큰따옴표가 들었거나, 너무 긴 값입니다.' -Fix '이름이나 주소만 입력하세요.'
     $null
 }
 
@@ -1441,11 +1442,16 @@ function Invoke-McpAdd {
         if ($null -eq $line) { Write-KitLine '취소했습니다.'; return }
         if ($line.Trim() -eq '') { break }
         $a = $line.Trim()
-        if ($a.Contains('"') -or $a -cmatch '^(--env|--header|-e|-H)(=.*)?$') {
+        # -eKEY=V and -HName:value carry the value glued to the short option.
+        if ($a.Contains('"') -or $a -cmatch '^(--env|--header|-e|-H)(=.*)?$' -or $a -cmatch '^(-e[^=]*=|-H[^:=]*[:=])') {
             Show-Problem -Cause '지원하지 않는 값입니다(비밀 값을 받는 옵션 또는 큰따옴표).' -Fix '공식 문서를 보고 직접 실행하세요.'
             return
         }
         $extra += $a
+        if (($extra -join ' ').Length -gt 8000) {
+            Show-Problem -Cause '추가 인자가 너무 깁니다.' -Fix '공식 문서를 보고 직접 실행하세요.'
+            return
+        }
     }
     Confirm-ThenRun $Ctx $State (@('mcp', 'add', $name, '--', $command) + $extra) '외부 도구(MCP) 연결은 다른 사람이 만든 프로그램을 내 컴퓨터에서 실행할 수 있습니다. 믿을 수 있는 것만 추가하세요.'
 }
