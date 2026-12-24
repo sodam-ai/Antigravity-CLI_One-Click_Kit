@@ -35,9 +35,12 @@ function New-KitContext {
         [bool]$UseKeys = $false,
         [bool]$IsElevated = $false,
         [string]$Desktop = '',
-        [string]$KitBat = ''
+        [string]$KitBat = '',
+        # The Windows sign-in session of this kit window.
+        [int]$SessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
     )
     @{
+        SessionId    = $SessionId
         # Empty Desktop or KitBat turns the shortcut features off.
         Desktop      = if ($Desktop) { Assert-SafeRoot $Desktop 'Desktop' } else { '' }
         KitBat       = if ($KitBat) { Assert-SafeRoot $KitBat 'KitBat' } else { '' }
@@ -88,7 +91,7 @@ function New-DefaultContext {
         -GetProcesses {
             Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
                 $p = $null; try { $p = $_.Path } catch {}
-                [pscustomobject]@{ Name = $_.ProcessName; Path = $p }
+                [pscustomobject]@{ Name = $_.ProcessName; Path = $p; SessionId = $_.SessionId }
             }
         } `
         -ReadLine { [Console]::ReadLine() } `
@@ -239,8 +242,12 @@ function Test-AgyRunning {
     $agyDir = [IO.Path]::Combine($Ctx.LocalAppData, 'agy')
     $staging = [IO.Path]::Combine($Ctx.LocalAppData, 'antigravity\staging')
     foreach ($p in @(& $Ctx.GetProcesses)) {
-        if ($p.Name -eq 'agy') { return $true }
         if ($p.Path -and ((Test-PathInside $p.Path $agyDir) -or (Test-PathInside $p.Path $staging))) { return $true }
+        if ($p.Name -ne 'agy') { continue }
+        # Another user's program in another sign-in session: its path cannot be read, and it
+        # does not use this user's files. Anything less certain than that still blocks.
+        if (-not $p.Path -and $null -ne $p.SessionId -and $p.SessionId -ne $Ctx.SessionId) { continue }
+        return $true
     }
     $false
 }
@@ -283,6 +290,34 @@ function Save-PathBackup {
     $file = [IO.Path]::Combine($dir, ('path-{0}.txt' -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff')))
     $body = "Exists={0}`r`nKind={1}`r`nValue={2}`r`n" -f $Current.Exists, $Current.Kind, $Current.Value
     [IO.File]::WriteAllText($file, $body, (New-Object Text.UTF8Encoding($true)))
+}
+
+# The PowerShell files that are loaded when a terminal opens.
+function Get-ProfileFiles {
+    param($Ctx)
+    foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
+        $dir = [IO.Path]::Combine($Ctx.Documents, $sub)
+        if (-not [IO.Directory]::Exists($dir)) { continue }
+        foreach ($name in 'profile.ps1', 'Microsoft.PowerShell_profile.ps1', 'Microsoft.VSCode_profile.ps1', 'Microsoft.PowerShellISE_profile.ps1') {
+            $file = [IO.Path]::Combine($dir, $name)
+            if ([IO.File]::Exists($file)) { $file }
+        }
+    }
+}
+
+# Copies them byte for byte before the installer may rewrite them. Returns the backup folder,
+# or nothing when there was no file to copy. Throws when a copy fails.
+function Save-ProfileBackup {
+    param($Ctx)
+    $files = @(Get-ProfileFiles -Ctx $Ctx)
+    if (-not $files.Count) { return }
+    $dir = [IO.Path]::Combine((Get-KitDataDir $Ctx), 'profile-backup', (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+    foreach ($file in $files) {
+        $to = [IO.Path]::Combine($dir, [IO.Path]::GetFileName([IO.Path]::GetDirectoryName($file)))
+        [void][IO.Directory]::CreateDirectory($to)
+        [IO.File]::Copy($file, [IO.Path]::Combine($to, [IO.Path]::GetFileName($file)))
+    }
+    $dir
 }
 
 function Set-UserPathValue {
@@ -383,9 +418,23 @@ function Invoke-KitInstall {
     Write-KitLine "실행하는 공식 명령: $($script:InstallCommand)"
     Write-KitLine '바뀌는 것: 내 사용자 폴더에 프로그램이 설치됩니다.'
     Write-KitLine '설치 과정에서 PATH(명령 찾기 목록)와 터미널 시작 설정이 바뀔 수 있습니다.'
+    Write-KitLine '  - 내가 만들어 둔 agy 별칭은 지워질 수 있습니다. 시작하기 전에 설정 파일을 백업합니다.'
+    foreach ($hit in @((Find-AgyAliases -Ctx $Ctx).Hits)) {
+        Write-KitLine "    지워질 수 있는 별칭: $(Hide-HomePath -Ctx $Ctx -Text ('{0}:{1}' -f $hit.File, $hit.Line))" 'Yellow'
+    }
+    Write-KitLine '만 18세 미만은 Antigravity 를 쓸 수 없습니다(Google 공식 FAQ).' 'Yellow'
     Write-KitLine '이용 약관: https://antigravity.google/terms/'
     Write-KitLine '설치가 끝날 때까지 창을 닫거나 Ctrl+C 를 누르지 마세요.' 'Yellow'
     if (-not (Confirm-YesNo $Ctx '설치할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    try {
+        $current = & $Ctx.PathStore.Read
+        Save-PathBackup $Ctx $current
+        $saved = Save-ProfileBackup -Ctx $Ctx
+        if ($saved) { Write-KitLine "터미널 시작 설정을 백업했습니다: $(Hide-HomePath -Ctx $Ctx -Text $saved)" }
+    } catch {
+        Write-KitLine "백업하지 못했습니다: $(Hide-HomePath -Ctx $Ctx -Text $_.Exception.Message)" 'Red'
+        if (-not (Confirm-YesNo $Ctx '백업 없이 설치할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
+    }
     Write-KitLine '이제 공식 설치 프로그램의 영어 메시지가 나옵니다. 끝나면 결과를 한글로 알려 드립니다.' 'Cyan'
     $code = $null
     try { $code = @(& $Ctx.RunInstaller)[-1] }
@@ -416,7 +465,7 @@ function Invoke-KitUpdate {
         return 'blocked'
     }
     if (Test-AgyRunning -Ctx $Ctx) {
-        Show-Problem -Cause 'Antigravity CLI 가 실행 중입니다.' -Fix '열려 있는 agy 창을 모두 닫고 다시 시도하세요.' -NextKey '6'
+        Show-Problem -Cause 'Antigravity CLI 가 실행 중입니다.' -Fix '열려 있는 agy 창을 모두 닫고 다시 시도하세요. 창이 없는데도 이 안내가 나오면 PC 를 다시 시작하세요.' -NextKey '6'
         return 'blocked'
     }
     Write-KitLine "현재 버전: $($state.Version)"
@@ -737,25 +786,18 @@ function Find-AgyAliases {
         '(?i)^\s*function\s+(global:|script:)?agy(?![\w-])'
     )
     $hits = @(); $unreadable = @()
-    foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
-        $dir = [IO.Path]::Combine($Ctx.Documents, $sub)
-        if (-not [IO.Directory]::Exists($dir)) { continue }
-        # Only the files PowerShell itself loads at start.
-        $files = @('profile.ps1', 'Microsoft.PowerShell_profile.ps1', 'Microsoft.VSCode_profile.ps1', 'Microsoft.PowerShellISE_profile.ps1' |
-            ForEach-Object { [IO.Path]::Combine($dir, $_) } | Where-Object { [IO.File]::Exists($_) })
-        foreach ($file in $files) {
-            try {
-                if ((New-Object IO.FileInfo($file)).Length -gt 2MB) { $unreadable += $file; continue }
-                $bytes = [IO.File]::ReadAllBytes($file)
-                $hasMark = $bytes.Length -ge 2 -and (($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) -or ($bytes[0] -eq 0xFE -and $bytes[1] -eq 0xFF))
-                # Zero bytes without a byte-order mark: probably UTF-16 that would be misread as clean.
-                if (-not $hasMark -and [Array]::IndexOf($bytes, [byte]0) -ge 0) { $unreadable += $file; continue }
-                $lines = [IO.File]::ReadAllLines($file)
-            } catch { $unreadable += $file; continue }
-            for ($n = 0; $n -lt $lines.Length; $n++) {
-                foreach ($p in $patterns) {
-                    if ($lines[$n] -match $p) { $hits += [pscustomobject]@{ File = $file; Line = $n + 1 }; break }
-                }
+    foreach ($file in @(Get-ProfileFiles -Ctx $Ctx)) {
+        try {
+            if ((New-Object IO.FileInfo($file)).Length -gt 2MB) { $unreadable += $file; continue }
+            $bytes = [IO.File]::ReadAllBytes($file)
+            $hasMark = $bytes.Length -ge 2 -and (($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) -or ($bytes[0] -eq 0xFE -and $bytes[1] -eq 0xFF))
+            # Zero bytes without a byte-order mark: probably UTF-16 that would be misread as clean.
+            if (-not $hasMark -and [Array]::IndexOf($bytes, [byte]0) -ge 0) { $unreadable += $file; continue }
+            $lines = [IO.File]::ReadAllLines($file)
+        } catch { $unreadable += $file; continue }
+        for ($n = 0; $n -lt $lines.Length; $n++) {
+            foreach ($p in $patterns) {
+                if ($lines[$n] -match $p) { $hits += [pscustomobject]@{ File = $file; Line = $n + 1 }; break }
             }
         }
     }
@@ -821,7 +863,12 @@ function Get-KitDiagnosis {
     $items = @()
     switch ($s.Kind) {
         'missing' { $items += New-DiagItem 'install' '설치' 'fail' 'agy.exe 를 찾지 못했습니다.' '[1] 설치하기를 실행하세요.' '1' }
-        'broken' { $items += New-DiagItem 'install' '설치' 'fail' "파일은 있지만 버전 확인이 실패합니다: $($s.Exe)" '[9] 의 1단계(설정·기록 유지)로 프로그램만 지운 뒤 [1] 로 다시 설치하세요. 백신이 격리했는지도 확인하세요.' '9' }
+        'broken' {
+            $why = "파일은 있지만 버전 확인이 실패합니다: $($s.Exe)"
+            # The kit only removes its own default location, so another tool's copy is not sent to [9].
+            if ($s.Exe -eq (Get-DefaultAgyPath $Ctx)) { $items += New-DiagItem 'install' '설치' 'fail' $why '[9] 의 1단계(설정·기록 유지)로 프로그램만 지운 뒤 [1] 로 다시 설치하세요. 백신이 격리했는지도 확인하세요.' '9' }
+            else { $items += New-DiagItem 'install' '설치' 'fail' $why '다른 설치 도구로 설치한 것으로 보입니다. 설치할 때 쓴 도구로 다시 설치하거나 제거하세요. 백신이 격리했는지도 확인하세요.' }
+        }
         'external' { $items += New-DiagItem 'install' '설치' 'ok' "기본 위치가 아닌 곳에 있습니다: $($s.Exe)" }
         default { $items += New-DiagItem 'install' '설치' 'ok' $s.Exe }
     }
@@ -1165,7 +1212,7 @@ function Remove-KitData {
     param([string]$Dir)
     $failures = @()
     foreach ($entry in [IO.Directory]::GetFileSystemEntries($Dir)) {
-        if ([IO.Path]::GetFileName($entry) -eq 'path-backup') { continue }
+        if (@('path-backup', 'profile-backup') -contains [IO.Path]::GetFileName($entry)) { continue }
         $a = [IO.File]::GetAttributes($entry)
         if ($a -band [IO.FileAttributes]::Directory) { $failures += @(Remove-TreeNoFollow -Path $entry) }
         else { try { [IO.File]::Delete($entry) } catch { $failures += "${entry}: $($_.Exception.Message)" } }
@@ -1238,13 +1285,13 @@ function Invoke-UninstallPlan {
 $script:PlanNames = @{
     agyexe = '프로그램 파일 agy.exe'; oldexe = '업데이트가 남긴 옛 프로그램 파일'; bin = '설치 폴더 bin (비었을 때만)'; agydir = '설치 폴더 agy (비었을 때만)'
     stagingexe = '설치 임시 파일'; staging = '설치 임시 폴더 (비었을 때만)'; path = '사용자 PATH 의 agy 항목'
-    shortcut = '이 키트의 바탕화면 바로가기'; clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH 백업은 남김)'
+    shortcut = '이 키트의 바탕화면 바로가기'; clidata = 'CLI 전용 데이터 (대화 기록·설정)'; kitdata = '이 키트의 기록 (PATH·터미널 설정 백업은 남김)'
 }
 
 function Test-UninstallBlocked {
     param($Ctx)
     if (Test-AgyRunning -Ctx $Ctx) {
-        Show-Problem -Cause 'agy 가 실행 중입니다. 키트는 프로그램을 강제로 끄지 않습니다.' -Fix 'agy 창을 모두 닫고 다시 시도하세요.' -NextKey '9'
+        Show-Problem -Cause 'agy 가 실행 중입니다. 키트는 프로그램을 강제로 끄지 않습니다.' -Fix 'agy 창을 모두 닫고 다시 시도하세요. 창이 없는데도 이 안내가 나오면 PC 를 다시 시작하세요.' -NextKey '9'
         return $true
     }
     $false
@@ -1276,7 +1323,8 @@ function Invoke-KitUninstall {
     Write-KitLine '  - Windows 자격 증명 관리자의 로그인 항목 (남아 있으며, 로그아웃한 것이 아닙니다)'
     if ($choice -eq '1') { Write-KitLine '  - CLI 전용 데이터(대화 기록·설정)' }
     Write-KitLine '  - 설치 때 바뀐 터미널 시작 설정은 되돌리지 않습니다.'
-    Write-KitLine '로그아웃도 원하면 취소한 뒤 [5] 로그아웃을 먼저 하세요.'
+    if ($state.Kind -eq 'default') { Write-KitLine '로그아웃도 원하면 취소한 뒤 [5] 로그아웃을 먼저 하세요.' }
+    else { Write-KitLine '로그아웃은 agy 가 실행되는 상태에서만 할 수 있습니다. 필요하면 다시 설치한 뒤 하세요.' }
     if ($choice -eq '2') {
         Write-KitLine '주의: CLI 전용 폴더에 로그인 정보가 파일로 저장돼 있었다면 함께 삭제되어 다시 로그인해야 할 수 있습니다.' 'Yellow'
         $ok = Confirm-Phrase $Ctx '전부삭제'
