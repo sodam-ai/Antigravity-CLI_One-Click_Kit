@@ -6,7 +6,15 @@ A **Korean menu** for Windows that helps you install, run and manage Antigravity
 
 One-page guides (in Korean): [START_HERE_KO.txt](./START_HERE_KO.txt) · when stuck: [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt) · words used on the `agy` screen: [COMMANDS_KO.txt](./COMMANDS_KO.txt)
 
-The same content comes in two forms: `README.en.md` (for text editors and GitHub) and `README.en.html` (double-click to open it in a web browser).
+**Where to start reading**
+
+| If you are | Start here |
+|---|---|
+| Using it for the first time | [Download](#download) → [Install](#install) → [Quick start](#quick) |
+| Stuck while using it | [Problems and errors](#trouble) → [FAQ](#faq) |
+| Changing or releasing it (developer, administrator) | [Settings](#settings), [Test, build, release](#dev), [Architecture](#architecture) |
+
+The flow pictures in this document are written in a text format called **Mermaid**. The GitHub web page shows them as pictures; some editors may show them as code. The same information is written as text or a table under each picture, so you lose nothing if a picture does not appear.
 
 <a id="warn"></a>
 
@@ -24,26 +32,27 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 ## Contents
 
 1. [What is this (with plain-word meanings)](#what)
-2. [Before you start](#prepare)
-3. [Required programs](#programs)
-4. [How to download](#download)
-5. [How to install](#install)
-6. [Quick start](#quick)
-7. [How to run](#run)
-8. [How to use](#use)
-9. [How it works](#how)
-10. [Commands](#commands)
-11. [How to update](#update)
-12. [Uninstall and reinstall](#uninstall)
-13. [Summary of changes](#changes)
-14. [Where files and documents are](#files)
-15. [Workflows](#workflow)
-16. [Architecture](#architecture)
-17. [Security and data flow](#security)
-18. [Problems and errors](#trouble)
-19. [Frequently asked questions (FAQ)](#faq)
-20. [Verification status](#verify)
-21. [Law, copyright, license and commercial use](#legal)
+2. [Main features](#features)
+3. [Before you start](#prepare)
+4. [Required programs](#programs)
+5. [How to download](#download)
+6. [How to install](#install)
+7. [Quick start](#quick)
+8. [How to run](#run)
+9. [How to use](#use)
+10. [How it works](#how)
+11. [Commands](#commands) · [Settings and environment variables](#settings) · [Test, build, release](#dev)
+12. [How to update](#update)
+13. [Uninstall and reinstall](#uninstall)
+14. [Summary of changes](#changes)
+15. [Where files and documents are](#files)
+16. [Workflows](#workflow)
+17. [Architecture](#architecture)
+18. [Security and data flow](#security)
+19. [Problems and errors](#trouble)
+20. [Frequently asked questions (FAQ)](#faq)
+21. [Verification status](#verify)
+22. [Law, copyright, license and commercial use](#legal)
 
 <a id="what"></a>
 
@@ -68,6 +77,23 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 
 **Why is a folder needed?** Because `agy` is an AI that works on the files of "the folder it is standing in". **Installing needs no folder**; only starting a conversation does. If you choose none, the kit creates and uses an empty practice folder, `Documents\AntigravityWork`.
 
+<a id="features"></a>
+
+## Main features
+
+| What you want | Press | What the kit does |
+|---|---|---|
+| First install | `1` | Explains and backs up before the official install, checks the result, offers sign-in and a shortcut |
+| Talk with the AI | `1` `2` `3` | New conversation, continue the last one, or pick a folder first |
+| Sign in and out | `4` `5` | Runs the `agy` command for you and checks the result |
+| Update | `6` | Runs `agy update` |
+| Find a problem | `7` | Checks the installation, repairs with your consent, saves a report |
+| Learn | `8` | Steps and plain-word meanings |
+| Remove | `9` | Two-stage uninstall that first lists what goes and what stays |
+| Do more | `A` | Models, plugins, outside tools (MCP), usage, desktop shortcut |
+
+**What it deliberately does not do:** it asks for no password or API key, does not contain or change `agy`, never asks for administrator rights, and has no option to skip the AI's permission questions.
+
 <a id="prepare"></a>
 
 ## Before you start
@@ -89,29 +115,48 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 
 ## Required programs
 
-| Program | Install it yourself? | Notes |
-|---|---|---|
-| Windows PowerShell 5.1 | No | Included in Windows. The kit uses it to show the menu. |
-| Antigravity CLI (`agy`) | Installed with the kit's `[1]` | Downloaded with Google's official install command. |
-| A web browser | Usually already there | Used for sign-in. |
-| Node.js, Python, Git | No | Not needed to **use** the kit. Git is used only by the developer tests. |
+| Program | Required or optional | Install it yourself? | Notes |
+|---|---|---|---|
+| Windows PowerShell 5.1 | Required | No | Included in Windows. The kit uses it to show the menu. |
+| Antigravity CLI (`agy`) | Required | Installed with the kit's `[1]` | Downloaded with Google's official install command. |
+| A web browser | Required to sign in | Usually already there | Used for sign-in. |
+| Git | Optional (developer tests only) | Only for testing: [git-scm.com](https://git-scm.com/download/win) | Not needed to **use** the kit. |
+| Node.js, Python | Not needed | No | The kit does not use them. |
+
+**What is free and what may cost money**
+
+| Item | Price |
+|---|---|
+| The files of this kit | No charge (Apache License 2.0) |
+| `agy` and AI use | Google's plans and usage limits apply. See the [official pricing page](https://antigravity.google/pricing/) |
 
 <a id="download"></a>
 
 ## How to download
 
-**Current status (2026-12-25):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **public**. The 0.10.0 trial version is placed on its Releases page as `v0.10.0`, marked **pre-release**. Anyone can download it, but it is **a trial version, not a finished release**, and the items in [Verification status](#verify) are still not verified.
+**Current status (2026-12-25):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **public**. There is no finished release, only **trial versions**, and the items in [Verification status](#verify) are still not verified.
 
-**How to get it**
+| Version | Available now? | Where |
+|---|---|---|
+| 0.10.0 (latest, trial) | Yes | `Code` → `Download ZIP` on the repository. It also contains developer files (`tests`, `tools`) |
+| 0.10.0 release package (`v0.10.0` Release, pre-release) | **Not yet** | Assets on the Releases page, once it is created |
+| `v0.9.0` Release (pre-release) | Yes | An older trial. It lacks the fixes in 0.10.0, so it is **not recommended** |
+
+**How to get 0.10.0 now**
 
 1. Open `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` in a web browser.
-2. Click **Releases** and find `v0.10.0`.
-3. Download these two files from the **Assets** list.
+2. Click the **`Code`** button and choose **`Download ZIP`**.
+3. Extract the ZIP. Use the `.bat` file inside the `Antigravity-CLI_One-Click_Kit-main` folder.
+
+This way has no `.sha256` value to check that the file did not change. Make sure the address is the one above, and **do not run files from a source you do not know.**
+
+**How to get it after the `v0.10.0` Release exists**
+
+1. On the same page click **Releases** and find `v0.10.0`.
+2. Download these two files from the **Assets** list. Do not take the **"Source code"** files shown with them; they contain developer files.
 
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (the program package)
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (a value used to check that the file did not change)
-
-Do not use the **"Source code"** files also shown under Assets, or the repository "Download ZIP" button; they also contain developer files. **Do not run files from a source you do not know.**
 
 **Check the file (optional, recommended)**
 
@@ -352,6 +397,8 @@ For the current list see the [official CLI reference](https://antigravity.google
 
 A conversation ID must start with an English letter or digit, may contain only English letters, digits, `-` and `_`, and can be up to 200 characters.
 
+<a id="settings"></a>
+
 ### Settings and environment variables
 
 **You do not need to create or edit any settings file or environment variable to use the kit.** The only things you can change are the work folder and the desktop shortcut, both from the menu.
@@ -363,6 +410,8 @@ A conversation ID must start with an English letter or digit, may contain only E
 | `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | Read by the kit | Windows creates these itself. You do not set them. |
 
 Do not write API keys into files (such as `.env`) or into this repository. For API key setup of `agy`, follow the [official docs](https://antigravity.google/docs).
+
+<a id="dev"></a>
 
 ### How to test
 
@@ -381,23 +430,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
 ### How to build
 
 1. First make sure the tests above show `FAILED: 0`.
-2. If you edited a README `.md`, rebuild the HTML.
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1
-```
-
-3. Build the release ZIP.
+2. In a PowerShell window in the repository folder, build the release ZIP.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 ```
 
-4. Check that a `.zip` and a `.sha256` file appear in the `dist` folder. Only allowed files are included.
+3. Check that a `.zip` and a `.sha256` file appear in the `dist` folder. Only allowed files are included.
 
 ### How to release
 
-The repository and its trial (pre-release) Releases are **public**. Before a finished release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
+The repository and the `v0.9.0` trial Release are **public**; there is no `v0.10.0` Release yet. Before a finished release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
 
 1. Change and commit on a work branch. Do not upload straight to `main`.
 2. Run the tests and the build.
@@ -411,7 +454,6 @@ The repository and its trial (pre-release) Releases are **public**. Before a fin
 |---|---|
 | Automated tests | `powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1` |
 | Normalize file encoding | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Set-Encoding.ps1` |
-| Rebuild the HTML READMEs | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1` |
 | Build the release ZIP | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1` |
 
 <a id="update"></a>
@@ -501,22 +543,23 @@ There is no **finished** release yet. These are the changes in the trial version
 - Backs up PATH and the PowerShell startup files before installing, and names `agy` aliases that may be removed.
 - Fixes another user's `agy` being counted as "running", and a developer encoding tool that could overwrite files.
 - On uninstall, if the program file cannot be deleted (it may be in use), the conversation history and settings are kept too.
-- Updates the statements to the terms and FAQ as of 2026-12-25, and to the fact that the repository is public.
+- The outside-tool connection menu rejects secret values glued to an option and overly long values.
+- Updates the statements to the terms and FAQ as of 2026-12-25, and corrects that the repository is public and how to download.
+- Adds main features, flow pictures (Mermaid) and a reading guide to the manual.
 
 </details>
 
 <details>
-<summary>0.9.0-⑤ Documents: HTML READMEs, law and commercial use</summary>
+<summary>0.9.0-⑤ (2026-11-29) Manual: law and commercial use</summary>
 
-- Rewrote the README for first-time users and added HTML documents with the same content.
-- The HTML is generated from the Markdown, and a test checks that both show the same text.
+- Rewrote the README for first-time users.
 - Checked the official terms, FAQ, pricing and brand guidance and expanded the legal and commercial-use section.
-- Stated clearly that there is no public download page yet, folded away the old screenshots and added the current menu as text.
+- Folded away the old screenshots and added the current menu as text.
 
 </details>
 
 <details>
-<summary>0.9.0-④ Fixed during pre-release checks</summary>
+<summary>0.9.0-④ (2026-11-29) Fixed during pre-release checks</summary>
 
 - Says "checking the state" before the first screen appears.
 - Explains in Korean why a diagnosis report could not be saved.
@@ -526,7 +569,7 @@ There is no **finished** release yet. These are the changes in the trial version
 </details>
 
 <details>
-<summary>0.9.0-③ Fixed after real use and a mid-way check</summary>
+<summary>0.9.0-③ (2026-11-29) Fixed after real use and a mid-way check</summary>
 
 - Creates the default work folder without asking.
 - Added old program copies left by updates (`.old`) to the uninstall list.
@@ -538,7 +581,7 @@ There is no **finished** release yet. These are the changes in the trial version
 </details>
 
 <details>
-<summary>0.9.0-② Run from anywhere, new menu</summary>
+<summary>0.9.0-② (2026-11-29) Run from anywhere, new menu</summary>
 
 - Starts after renaming the folder and `.bat`, also from folders with special or Korean characters.
 - Added a one-screen grouped menu, quick start, guided first setup and a desktop shortcut.
@@ -549,7 +592,7 @@ There is no **finished** release yet. These are the changes in the trial version
 </details>
 
 <details>
-<summary>0.9.0-① First implementation</summary>
+<summary>0.9.0-① (2026-11-29) First implementation</summary>
 
 - State check, install, update, start, sign-in and sign-out, diagnosis, two-stage uninstall, advanced menu, help.
 - PATH is backed up and only the single `agy` entry is edited.
@@ -571,8 +614,8 @@ There is no **finished** release yet. These are the changes in the trial version
 | `START_HERE_KO.txt` | One page for first-time users (Korean) |
 | `TROUBLESHOOT_KO.txt` | When you are stuck (Korean) |
 | `COMMANDS_KO.txt` | Words used on the `agy` screen (Korean) |
-| `README.md`, `README.html` | Manual (Korean) |
-| `README.en.md`, `README.en.html` | Manual (English) |
+| `README.md` | Manual (Korean) |
+| `README.en.md` | Manual (English) |
 | `LICENSE`, `NOTICE` | License and notices |
 | `docs/images/` | Pictures used by the manual |
 
@@ -581,7 +624,7 @@ There is no **finished** release yet. These are the changes in the trial version
 | Location | Purpose |
 |---|---|
 | `tests/` | Automated tests |
-| `tools/` | Encoding cleanup, HTML README builder, ZIP builder |
+| `tools/` | Encoding cleanup, ZIP builder |
 | `dist/` | Where built ZIP files are placed |
 
 ### Folder structure
@@ -590,13 +633,13 @@ There is no **finished** release yet. These are the changes in the trial version
 repository folder
 ├─ Antigravity-CLI_One-Click_Kit.bat   launcher
 ├─ menu.ps1                            menu and functions
-├─ README.md / README.html             Korean manual
-├─ README.en.md / README.en.html       English manual
+├─ README.md                           Korean manual
+├─ README.en.md                        English manual
 ├─ START_HERE_KO.txt and 2 more        short guides
 ├─ LICENSE / NOTICE                    license and notices
 ├─ docs/images/                        manual pictures
 ├─ tests/                              automated tests
-├─ tools/                              encoding cleanup, HTML and ZIP builders
+├─ tools/                              encoding cleanup, ZIP builder
 └─ dist/                               built ZIP (not uploaded to Git)
 ```
 
@@ -621,54 +664,84 @@ You can paste `%LOCALAPPDATA%` into the address bar of Windows File Explorer to 
 
 ## Workflows
 
-### First time
+### Figure 1. The first time, then every day
 
-```
-Get the ZIP → (optional) check the hash → extract → double-click .bat
-   → [1] install → Y → official installer
-   → sign in now? Y → Google sign-in in the browser → /exit
-   → make a shortcut? Y or skip
-   → start now? Y → AI conversation
-```
+The first time, the kit walks you from install to sign-in. After that you open it and press Enter.
 
-### Every day
-
-```
-Double-click the shortcut (or .bat) → Enter → AI conversation → /exit → Enter → [0] exit
-```
-
-### When something goes wrong
-
-```
-[7] diagnose → read the "해결" (fix) lines → answer Y to a repair if needed
-   → still broken → TROUBLESHOOT_KO.txt → save the report → open and check it, then share
+```mermaid
+flowchart TD
+    A["Extract the ZIP"] --> B["Double-click the bat file"]
+    B --> C{"Is agy installed"}
+    C -->|"No"| D["Press 1 to install, type Y"]
+    D --> E["Asks in turn: sign in, shortcut, start now"]
+    E --> F["Talk with the AI"]
+    C -->|"Yes"| G["Press Enter"]
+    G --> F
+    F --> H["Type exit, press Enter, back to the menu"]
+    H --> I["Press 0 to close"]
 ```
 
-### When you stop using it
+The same in words:
 
+1. Extract the ZIP and double-click the `.bat` file.
+2. If `agy` is not installed, press `1` then `Y`, and answer the questions that follow (sign-in, shortcut, start now).
+3. If it is installed, just press Enter to start talking with the AI.
+4. Type `/exit` on the `agy` screen and press Enter to return to the menu. Close with `0`.
+
+### Figure 2. When something goes wrong, and when you stop using it
+
+When something is wrong, diagnose first. To stop using it, sign out first and then uninstall.
+
+```mermaid
+flowchart TD
+    P["A problem appears"] --> Q["Press 7 to diagnose"]
+    Q --> R{"Solved"}
+    R -->|"Yes"| S["Keep using it"]
+    R -->|"No"| T["Read TROUBLESHOOT_KO.txt, save the report"]
+    U["Stop using it"] --> V["Press 5 to sign out"]
+    V --> W["Press 9 to uninstall, stage 1 or 2"]
+    W --> X["Check the list, then Y or the Korean phrase"]
+    X --> Y["Clean up what remains yourself"]
 ```
-[5] sign out → [9] uninstall → 1 or 2 → check the list → Y or 전부삭제 → clean up what remains yourself
-```
+
+The same in words:
+
+1. When something goes wrong, press `7`. Read the "해결" (fix) lines and type `Y` to a repair if needed.
+2. If it is still broken, see [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt), save the report, **open and check it**, then share.
+3. To stop using it: `5` (sign out) → `9` (uninstall) → `1` or `2` → check the list → `Y` or `전부삭제`. See the [table of what remains](#uninstall) and clean that up yourself.
 
 <a id="architecture"></a>
 
 ## Architecture
 
+### Figure 3. What the kit is made of
+
+A small launcher opens the menu file, and the menu file handles `agy` and the records on your PC. There is no server.
+
+```mermaid
+flowchart LR
+    subgraph PC["Your PC"]
+        U["You"] --> B["bat launcher"]
+        B --> M["menu.ps1 menu and functions"]
+        M --> A["agy program"]
+        M --> K["Kit record folder"]
+    end
+    subgraph NET["Internet, Google"]
+        I["Official install address"]
+        S["Antigravity service"]
+    end
+    M -->|"install and connection check"| I
+    A -->|"sign-in and conversation"| S
 ```
-You
-  │ double-click
-  ▼
-.bat (English letters only, a small launcher)
-  │ runs Windows PowerShell 5.1 by full path
-  ▼
-menu.ps1 (Korean menu + functions)
-  ├─ state check ──── agy.exe location, version, PATH
-  ├─ install ──────── official install command (separate PowerShell)
-  ├─ run, account, advanced ─ agy.exe (same window)
-  ├─ diagnose ─────── local checks + connection check to 2 servers
-  ├─ uninstall ────── deletes only from a fixed allow list
-  └─ kit records ──── %LOCALAPPDATA%\AgyOneClickKit
-```
+
+| Part | What it does |
+|---|---|
+| `.bat` launcher | A small starter with English letters only. It calls Windows PowerShell 5.1 by full path to run `menu.ps1` |
+| `menu.ps1` | The Korean menu and every function (state check, install, run, account, diagnosis, uninstall, advanced) |
+| `agy` program | Google's AI program. It runs in the same window as the kit |
+| Kit record folder | `%LOCALAPPDATA%\AgyOneClickKit`: recent folders, PATH backup and so on |
+| Official install address | Contacted only when installing and in the `7` connection check |
+| Antigravity service | Sign-in and AI conversation. `agy` connects to it itself |
 
 - **Why two files:** Korean text inside a `.bat` breaks easily on Windows, so the `.bat` uses English letters only and the Korean text lives in `menu.ps1` (UTF-8 with BOM).
 - **Sections of `menu.ps1`:** context, state detection, PATH, actions (install, update, start, account), diagnosis, shortcut, uninstall, advanced menu, help, screen (UI).
@@ -681,14 +754,41 @@ menu.ps1 (Korean menu + functions)
 
 ### Where data goes
 
-```
-[kit] ── connection check (HEAD request) ──▶ antigravity.google, Google update server
-[kit] ── only when installing ────────────▶ downloads and runs the official install script
-[agy] ── conversation, file content etc. ──▶ Google services (Google terms and privacy policy apply)
-[kit] ── records ─────────────────────────▶ stored only on your PC
+### Figure 4. Who sends what to whom
+
+The kit itself connects to the internet only to install and to diagnose; sign-in and conversations go between `agy` and Google.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant K as Kit
+    participant A as agy
+    participant G as Google
+    U->>K: Press 7 to diagnose
+    K->>G: Connection check to 2 places
+    U->>K: Press 1 to install, type Y
+    K->>K: Back up PATH and terminal settings on your PC
+    K->>G: Request the official install script
+    G-->>K: Install script and agy
+    U->>K: Press 4 to sign in
+    K->>A: Run the sign-in command
+    A->>G: Google sign-in in the browser
+    K->>A: Check the sign-in status
+    A-->>K: Only the result code is used
+    U->>A: Type your request
+    A->>G: Conversation and file content
+    G-->>A: AI answer
 ```
 
-- The connection check happens only in **Diagnose `[7]`**. It contacts `https://antigravity.google/cli/install.ps1` and the server that holds `agy` update information (a `run.app` address).
+| When | Where it goes | What is sent | By |
+|---|---|---|---|
+| `7` diagnose | `antigravity.google`, a Google update server (a `run.app` address) | Connection check requests (HEAD) | Kit |
+| `1` install | The official install address | Downloads and runs the install script | Kit |
+| Sign-in | Google | Your Google sign-in (typed in the browser) | `agy` |
+| AI conversation | Google services | What you type and file content (Google's terms and privacy policy apply) | `agy` |
+| Kit records | Stays on your PC | Recent folders, backups and so on | Kit |
+
+- The connection check happens only in **Diagnose `[7]`**. It contacts `https://antigravity.google/cli/install.ps1` and the server that holds `agy` update information.
 - The kit's code has no function that sends usage records to the maker.
 - Network traffic from **`agy` itself**, such as `agy update`, plugins and MCP, belongs to `agy` and those tools.
 
@@ -715,7 +815,7 @@ menu.ps1 (Korean menu + functions)
 | `-ExecutionPolicy Bypass` | The `.bat` runs `menu.ps1` from the same folder with this setting. Both files are text you can read in Notepad. Run only files from a source you trust. |
 | AI access to files | The AI can read and change files in the work folder. Avoid broad folders and keep backups. |
 | Conversation content | What you type and file content may be sent to Google. Do not enter passwords, keys, personal data of customers or staff, or company secrets. |
-| Plugins, MCP | Code written by others may run. The MCP add menu blocks `--env`, `--header`, `-e` and `-H` written on their own or joined with `=`. **It is not a secret filter.** Other forms can pass, so do not put secrets in names, addresses or arguments. |
+| Plugins, MCP | Code written by others may run. The MCP add menu blocks `--env`, `--header`, `-e` and `-H` written on their own or with the value glued on (`=value`, `-ename=value`, `-Hname:value`), and rejects overly long values. **It is not a secret filter.** Other forms can pass, so do not put secrets in names, addresses or arguments. |
 | PATH and terminal settings backups | They contain your original PATH and PowerShell startup files (including any secrets in them). Do not share them. |
 | Diagnosis report | User name and home path are masked, but **it cannot promise that all personal data is removed.** Open and check it before sharing. |
 | Screenshots | Hide your email, codes, tokens and addresses (URLs) on sign-in screens before sending. |
@@ -786,6 +886,10 @@ The menu, help, parts of diagnosis and uninstall open, but install, sign-in, AI 
 
 This kit is Windows only. For `agy` on other devices, see the official docs.
 
+### I cannot find 0.10.0 on the Releases page
+
+The `v0.10.0` Release has not been created yet. Use `Code` → `Download ZIP` as described in [How to download](#download).
+
 ### Does the kit see my password when I sign in?
 
 The kit does not ask for passwords. You sign in on the Google screen that `agy` opens.
@@ -815,7 +919,9 @@ Only the scope marked as checked has been checked.
 | Item | Status |
 |---|---|
 | State detection, PATH editing, uninstall rules, menu input, argument passing | Automated tests (fake `agy`, temporary folders) |
-| Text and links match between the Markdown and HTML READMEs | Automated tests |
+| Same shape, required sections and relative links in the Korean and English READMEs | Automated tests |
+| The 4 Mermaid pictures in the README are displayed | Checked on the GitHub web page (other editors not checked) |
+| The same package as `Download ZIP`, extracted and started with `.bat` (fake `agy`, isolated folder) | Checked |
 | PATH registry read/write | Checked on a test-only registry key |
 | `.bat` → help → exit (`cmd`, scripted input) | Checked |
 | The kit survives Ctrl+C while a program is running | Checked with a fake program only (real `agy` not verified) |
@@ -837,7 +943,7 @@ Only the scope marked as checked has been checked.
 | Update | Not verified |
 | Account usage (`agy usage`) | Not verified |
 | Windows 10, ARM64, other Windows versions, other display languages, other PCs, network folders | Not verified |
-| Code analysis tool (lint) | Not run (tool not installed) |
+| Code analysis tool (PSScriptAnalyzer 1.25.0) | No errors. The remaining warnings are about writing style |
 
 <a id="legal"></a>
 
@@ -861,6 +967,8 @@ Only the scope marked as checked has been checked.
 
 - Copyright notice: **Copyright 2026 SoDam AI Studio**
 - License: [Apache License 2.0](./LICENSE). Notice: [NOTICE](./NOTICE)
+- The copyright notice covers this kit's code, manuals and screen pictures. It **does not cover** the `agy` program, Google's trademarks or the quoted terms.
+- The kit contains no libraries, fonts or icon files made by others.
 - This kit was written with help from AI coding tools. How far work made with AI help is protected by copyright can differ by country and case.
 
 | Under Apache 2.0 (summary, the original text prevails) | Content |

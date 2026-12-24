@@ -6,7 +6,15 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 한 장짜리 안내: [START_HERE_KO.txt](./START_HERE_KO.txt) · 막혔을 때: [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt) · `agy` 화면에서 쓰는 말: [COMMANDS_KO.txt](./COMMANDS_KO.txt)
 
-이 문서는 같은 내용을 두 가지 모양으로 제공합니다. `README.md`(글 편집기·GitHub용)와 `README.html`(더블클릭하면 인터넷 브라우저에서 열림)입니다.
+**어디부터 읽으면 되나요**
+
+| 이런 분 | 여기부터 |
+|---|---|
+| 처음 쓰는 분 | [다운로드](#download) → [설치](#install) → [빠른 시작](#quick) |
+| 쓰다가 막힌 분 | [문제와 오류 대처](#trouble) → [FAQ](#faq) |
+| 고치거나 배포하는 분 (개발·관리) | [설정](#settings), [테스트·빌드·배포](#dev), [아키텍처](#architecture) |
+
+이 문서의 흐름 그림은 **Mermaid**라는 글자 형식으로 그렸습니다. GitHub 웹 화면에서는 그림으로 보이고, 일부 편집기에서는 코드 글자로 보일 수 있습니다. 그림 아래에 같은 내용을 글이나 표로 적었으므로 그림이 안 보여도 됩니다.
 
 <a id="warn"></a>
 
@@ -24,26 +32,27 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 ## 목차
 
 1. [이게 뭔가요 (쉬운 말 풀이 포함)](#what)
-2. [사전 준비물](#prepare)
-3. [필요 프로그램](#programs)
-4. [다운로드 방법](#download)
-5. [설치 방법](#install)
-6. [빠른 시작](#quick)
-7. [실행 방법](#run)
-8. [사용 방법](#use)
-9. [작동 방법](#how)
-10. [명령어](#commands)
-11. [업데이트 방법](#update)
-12. [제거와 재설치](#uninstall)
-13. [업데이트 내용 요약](#changes)
-14. [파일과 문서 위치](#files)
-15. [워크플로우](#workflow)
-16. [아키텍처](#architecture)
-17. [보안과 데이터 흐름](#security)
-18. [문제와 오류 대처 방법](#trouble)
-19. [자주 묻는 질문 (FAQ)](#faq)
-20. [검증 상태](#verify)
-21. [법률 · 저작권 · 라이선스 · 상업적 이용](#legal)
+2. [주요 기능](#features)
+3. [사전 준비물](#prepare)
+4. [필요 프로그램](#programs)
+5. [다운로드 방법](#download)
+6. [설치 방법](#install)
+7. [빠른 시작](#quick)
+8. [실행 방법](#run)
+9. [사용 방법](#use)
+10. [작동 방법](#how)
+11. [명령어](#commands) · [설정과 환경 변수](#settings) · [테스트·빌드·배포](#dev)
+12. [업데이트 방법](#update)
+13. [제거와 재설치](#uninstall)
+14. [업데이트 내용 요약](#changes)
+15. [파일과 문서 위치](#files)
+16. [워크플로우](#workflow)
+17. [아키텍처](#architecture)
+18. [보안과 데이터 흐름](#security)
+19. [문제와 오류 대처 방법](#trouble)
+20. [자주 묻는 질문 (FAQ)](#faq)
+21. [검증 상태](#verify)
+22. [법률 · 저작권 · 라이선스 · 상업적 이용](#legal)
 
 <a id="what"></a>
 
@@ -67,6 +76,23 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 **폴더가 왜 필요한가요?** `agy`는 "지금 서 있는 폴더"의 파일을 보고 일하는 AI이기 때문입니다. **설치에는 폴더가 필요 없고**, AI와 대화를 시작할 때만 필요합니다. 따로 정하지 않으면 키트가 `문서\AntigravityWork`라는 빈 연습 폴더를 만들어 씁니다.
 
+<a id="features"></a>
+
+## 주요 기능
+
+| 하고 싶은 일 | 누르는 번호 | 키트가 해 주는 것 |
+|---|---|---|
+| 처음 설치 | `1` | 공식 설치 전에 설명과 백업, 설치 뒤 결과 확인, 로그인·바로가기 안내 |
+| AI와 대화 | `1` `2` `3` | 새 대화, 마지막 대화 이어서, 폴더를 골라 시작 |
+| 로그인·로그아웃 | `4` `5` | `agy` 명령을 대신 실행하고 결과 확인 |
+| 업데이트 | `6` | `agy update` 실행 |
+| 문제 찾기 | `7` | 설치 상태 점검, 동의하면 복구, 결과 파일 저장 |
+| 배우기 | `8` | 사용 순서와 쉬운 말 풀이 |
+| 지우기 | `9` | 2단계 제거. 지울 것과 남길 것을 먼저 보여 줌 |
+| 더 쓰기 | `A` | 모델, 플러그인, 외부 도구(MCP), 사용량, 바탕화면 바로가기 |
+
+**일부러 하지 않는 것:** 비밀번호·API 키를 입력받지 않고, `agy`를 키트에 넣거나 바꾸지 않으며, 관리자 권한을 요청하지 않고, AI의 승인 질문을 건너뛰는 기능이 없습니다.
+
 <a id="prepare"></a>
 
 ## 사전 준비물
@@ -88,29 +114,48 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 ## 필요 프로그램
 
-| 프로그램 | 따로 설치해야 하나 | 설명 |
-|---|---|---|
-| Windows PowerShell 5.1 | 아니요 | Windows에 기본으로 들어 있습니다. 키트가 이것으로 메뉴를 띄웁니다. |
-| Antigravity CLI (`agy`) | 키트의 `[1]`로 설치 | Google 공식 설치 명령으로 받습니다. |
-| 인터넷 브라우저 | 보통 이미 있음 | 로그인할 때 씁니다. |
-| Node.js, Python, Git | 아니요 | 키트를 **쓰는 데는** 필요 없습니다. Git은 개발자용 시험에서만 씁니다. |
+| 프로그램 | 필수·선택 | 따로 설치해야 하나 | 설명 |
+|---|---|---|---|
+| Windows PowerShell 5.1 | 필수 | 아니요 | Windows에 기본으로 들어 있습니다. 키트가 이것으로 메뉴를 띄웁니다. |
+| Antigravity CLI (`agy`) | 필수 | 키트의 `[1]`로 설치 | Google 공식 설치 명령으로 받습니다. |
+| 인터넷 브라우저 | 로그인에 필수 | 보통 이미 있음 | 로그인할 때 씁니다. |
+| Git | 선택 (개발자 시험만) | 시험할 때만 [git-scm.com](https://git-scm.com/download/win) | 키트를 **쓰는 데는** 필요 없습니다. |
+| Node.js, Python | 필요 없음 | 아니요 | 키트는 쓰지 않습니다. |
+
+**무료인 것과 요금이 있을 수 있는 것**
+
+| 대상 | 요금 |
+|---|---|
+| 이 키트의 파일 | 요금 없음 (Apache License 2.0) |
+| `agy`와 AI 사용 | Google의 요금제와 사용 한도를 따름. [공식 요금 페이지](https://antigravity.google/pricing/)에서 확인 |
 
 <a id="download"></a>
 
 ## 다운로드 방법
 
-**지금 상태(2026-12-25):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **공개**입니다. 0.10.0 시험판은 이 저장소의 Releases에 `v0.10.0`(**pre-release**, 시험판 표시)으로 올립니다. 누구나 받을 수 있지만 **정식판이 아닌 시험판**이며, [검증 상태](#verify)의 미검증 항목이 남아 있습니다.
+**지금 상태(2026-12-25):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **공개**입니다. 정식판은 없고 **시험판**만 있으며, [검증 상태](#verify)의 미검증 항목이 남아 있습니다.
 
-**받는 순서**
+| 버전 | 지금 받을 수 있나 | 어디서 |
+|---|---|---|
+| 0.10.0 (최신, 시험판) | 예 | 저장소의 `Code` → `Download ZIP`. 개발용 파일(`tests`, `tools`)도 함께 들어 있습니다 |
+| 0.10.0 배포 묶음 (`v0.10.0` Release, pre-release) | **아직 없음** | 만들어지면 Releases의 Assets |
+| `v0.9.0` Release (pre-release) | 예 | 옛 시험판입니다. 0.10.0에서 고친 것이 없어 **권장하지 않습니다** |
+
+**0.10.0 받는 순서 (지금)**
 
 1. 인터넷 브라우저에서 `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` 페이지를 엽니다.
-2. **Releases**를 누르고 `v0.10.0`을 찾습니다.
-3. **Assets** 목록에서 아래 두 파일을 받습니다.
+2. **`Code`** 단추를 누르고 **`Download ZIP`** 을 고릅니다.
+3. 받은 ZIP의 압축을 풉니다. `Antigravity-CLI_One-Click_Kit-main` 폴더 안의 `.bat` 파일을 씁니다.
+
+이 방법에는 파일이 바뀌지 않았는지 확인하는 `.sha256` 값이 없습니다. 주소가 위와 같은지 확인하고, **출처를 모르는 곳에서 받은 파일은 실행하지 마세요.**
+
+**`v0.10.0` Release가 만들어진 뒤에 받는 순서**
+
+1. 같은 페이지에서 **Releases**를 누르고 `v0.10.0`을 찾습니다.
+2. **Assets** 목록에서 아래 두 파일을 받습니다. 함께 보이는 **"Source code"** 파일은 개발용 파일이 섞여 있으니 받지 않습니다.
 
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (프로그램 묶음)
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (파일이 바뀌지 않았는지 확인하는 값)
-
-Assets에 함께 보이는 **"Source code"** 파일과 저장소의 "Download ZIP" 단추는 개발용 파일까지 섞이므로 쓰지 마세요. **출처를 모르는 곳에서 받은 파일은 실행하지 마세요.**
 
 **받은 파일 확인 (선택, 권장)**
 
@@ -351,6 +396,8 @@ AI가 파일을 바꾸거나 명령을 실행해도 되는지 물으면, **이�
 
 대화 ID는 영문이나 숫자로 시작해야 하며, 영문, 숫자, `-`, `_`만 쓸 수 있고 200자까지입니다.
 
+<a id="settings"></a>
+
 ### 설정 방법과 환경 변수
 
 **키트를 쓰기 위해 만들거나 고쳐야 하는 설정 파일과 환경 변수는 없습니다.** 바꿀 수 있는 것은 메뉴에서 고르는 작업 폴더와 바탕화면 바로가기뿐입니다.
@@ -362,6 +409,8 @@ AI가 파일을 바꾸거나 명령을 실행해도 되는지 물으면, **이�
 | `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | 키트가 읽음 | Windows가 자동으로 만드는 값입니다. 사용자가 설정할 필요가 없습니다. |
 
 API 키를 파일(`.env` 등)이나 이 저장소에 적지 마세요. `agy`의 API 키 설정 방법은 [공식 문서](https://antigravity.google/docs)를 따르세요.
+
+<a id="dev"></a>
 
 ### 테스트하는 방법
 
@@ -380,23 +429,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
 ### 빌드하는 방법
 
 1. 먼저 위의 테스트가 `FAILED: 0`인지 확인합니다.
-2. README의 `.md`를 고쳤다면 HTML을 다시 만듭니다.
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1
-```
-
-3. 배포 ZIP을 만듭니다.
+2. 저장소 폴더의 PowerShell 창에서 배포 ZIP을 만듭니다.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 ```
 
-4. `dist` 폴더에 `.zip`과 `.sha256` 두 파일이 생기는지 확인합니다. 허용한 파일만 담깁니다.
+3. `dist` 폴더에 `.zip`과 `.sha256` 두 파일이 생기는지 확인합니다. 허용한 파일만 담깁니다.
 
 ### 배포하는 방법
 
-저장소와 시험판(pre-release) Release는 **공개**되어 있습니다. 정식판을 내려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
+저장소와 `v0.9.0` 시험판 Release는 **공개**되어 있고, `v0.10.0` Release는 아직 없습니다. 정식판을 내려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
 
 1. 작업용 branch에서 고치고 commit합니다. `main`에 바로 올리지 않습니다.
 2. 테스트와 빌드를 합니다.
@@ -410,7 +453,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 |---|---|
 | 자동 시험 | `powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1` |
 | 파일 인코딩 정리 | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Set-Encoding.ps1` |
-| README의 HTML 다시 만들기 | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-ReadmeHtml.ps1` |
 | 배포 ZIP 만들기 | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1` |
 
 <a id="update"></a>
@@ -500,22 +542,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 - 설치 전에 PATH와 PowerShell 시작 설정을 백업하고, 지워질 수 있는 `agy` 별칭을 알려 줍니다.
 - 다른 사용자의 `agy`를 "실행 중"으로 보던 것과, 개발용 인코딩 도구가 파일을 덮어쓰던 결함을 고쳤습니다.
 - 제거할 때 프로그램 파일을 지우지 못하면(사용 중일 수 있음) 대화 기록·설정도 남깁니다.
-- 2026-12-25 기준 약관·FAQ에 맞춰 설명을 고치고, 저장소가 공개라는 사실을 반영했습니다.
+- 외부 도구 연결에서 옵션에 붙여 쓴 비밀 값 형태와 너무 긴 값을 거절합니다.
+- 2026-12-25 기준 약관·FAQ에 맞춰 설명을 고치고, 저장소가 공개라는 사실과 받는 방법을 바로잡았습니다.
+- 설명서에 주요 기능, 흐름 그림(Mermaid), 읽는 순서 안내를 추가했습니다.
 
 </details>
 
 <details>
-<summary>0.9.0-⑤ 문서 정리: HTML 문서, 법률·상업적 이용 설명</summary>
+<summary>0.9.0-⑤ (2026-11-29) 설명서 정리: 법률·상업적 이용 설명</summary>
 
-- README를 처음 쓰는 사람 기준으로 다시 작성하고, 같은 내용의 HTML 문서를 추가했습니다.
-- MD에서 HTML을 자동으로 만들고, 두 문서의 글자가 같은지 시험하게 했습니다.
+- README를 처음 쓰는 사람 기준으로 다시 작성했습니다.
 - 공식 약관, FAQ, 요금, 브랜드 안내를 확인해 법률·상업적 이용 설명을 보강했습니다.
-- 아직 공개 배포 페이지가 없다는 점을 분명히 적었고, 옛 화면 그림은 접어 두고 지금 메뉴를 글로 넣었습니다.
+- 옛 화면 그림은 접어 두고 지금 메뉴를 글로 넣었습니다.
 
 </details>
 
 <details>
-<summary>0.9.0-④ 배포 전 점검에서 고친 것</summary>
+<summary>0.9.0-④ (2026-11-29) 배포 전 점검에서 고친 것</summary>
 
 - 첫 화면이 뜨기 전에 "상태를 확인하는 중"이라고 알립니다.
 - 진단 결과 파일을 저장하지 못하면 이유를 한글로 알려 줍니다.
@@ -525,7 +568,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 </details>
 
 <details>
-<summary>0.9.0-③ 실제 사용과 중간 점검에서 고친 것</summary>
+<summary>0.9.0-③ (2026-11-29) 실제 사용과 중간 점검에서 고친 것</summary>
 
 - 기본 작업 폴더를 묻지 않고 만들도록 바꿨습니다.
 - 업데이트가 남긴 옛 프로그램 파일(`.old`)도 제거 목록에 넣었습니다.
@@ -537,7 +580,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 </details>
 
 <details>
-<summary>0.9.0-② 어디서든 실행, 메뉴 개편</summary>
+<summary>0.9.0-② (2026-11-29) 어디서든 실행, 메뉴 개편</summary>
 
 - 폴더와 `.bat` 이름을 바꿔도, 특수문자·한글 폴더에서도 시작하게 고쳤습니다.
 - 한 화면 묶음 메뉴, 바로 시작, 처음 설정 안내, 바탕화면 바로가기를 추가했습니다.
@@ -548,7 +591,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 </details>
 
 <details>
-<summary>0.9.0-① 첫 구현</summary>
+<summary>0.9.0-① (2026-11-29) 첫 구현</summary>
 
 - 상태 확인, 설치, 업데이트, 시작, 로그인·로그아웃, 진단, 2단계 제거, 고급 기능, 도움말.
 - PATH는 백업한 뒤 `agy` 항목 하나만 고칩니다.
@@ -570,8 +613,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 | `START_HERE_KO.txt` | 처음 쓰는 사람용 한 장 |
 | `TROUBLESHOOT_KO.txt` | 막혔을 때 |
 | `COMMANDS_KO.txt` | `agy` 화면에서 쓰는 말 |
-| `README.md`, `README.html` | 설명서 (한국어) |
-| `README.en.md`, `README.en.html` | 설명서 (영어) |
+| `README.md` | 설명서 (한국어) |
+| `README.en.md` | 설명서 (영어) |
 | `LICENSE`, `NOTICE` | 라이선스와 고지 |
 | `docs/images/` | 설명서의 그림 |
 
@@ -580,7 +623,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 | 위치 | 역할 |
 |---|---|
 | `tests/` | 자동 시험 |
-| `tools/` | 인코딩 정리, HTML 문서 만들기, ZIP 만들기 |
+| `tools/` | 인코딩 정리, ZIP 만들기 |
 | `dist/` | 만든 ZIP이 놓이는 곳 |
 
 ### 폴더 구조
@@ -589,13 +632,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 저장소 폴더
 ├─ Antigravity-CLI_One-Click_Kit.bat   실행 파일
 ├─ menu.ps1                            메뉴와 기능
-├─ README.md / README.html             한국어 설명서
-├─ README.en.md / README.en.html       영어 설명서
+├─ README.md                           한국어 설명서
+├─ README.en.md                        영어 설명서
 ├─ START_HERE_KO.txt 외 안내 2개       짧은 안내
 ├─ LICENSE / NOTICE                    라이선스와 고지
 ├─ docs/images/                        설명서 그림
 ├─ tests/                              자동 시험
-├─ tools/                              인코딩 정리, HTML·ZIP 만들기
+├─ tools/                              인코딩 정리, ZIP 만들기
 └─ dist/                               만든 ZIP (Git에 올리지 않음)
 ```
 
@@ -620,54 +663,84 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ## 워크플로우
 
-### 처음 한 번
+### 그림 1. 처음 한 번, 그리고 평소
 
-```
-ZIP 받기 → (선택) 해시 확인 → 압축 풀기 → .bat 더블클릭
-   → [1] 설치하기 → Y → 공식 설치
-   → 로그인할까요? Y → 브라우저에서 Google 로그인 → /exit
-   → 바로가기 만들까요? Y 또는 건너뛰기
-   → 지금 시작할까요? Y → AI 대화
-```
+처음에는 설치부터 로그인까지 한 번에 안내하고, 다음부터는 켜고 Enter만 누르면 됩니다.
 
-### 평소
-
-```
-바로가기(또는 .bat) 더블클릭 → Enter → AI 대화 → /exit → Enter → [0] 끝내기
-```
-
-### 문제가 생겼을 때
-
-```
-[7] 문제 진단 → 화면의 "해결" 읽기 → 필요하면 복구에 Y
-   → 해결 안 됨 → TROUBLESHOOT_KO.txt → 결과 파일 저장 → 열어서 확인한 뒤 공유
+```mermaid
+flowchart TD
+    A["압축 풀기"] --> B["bat 파일 더블클릭"]
+    B --> C{"agy가 설치돼 있나"}
+    C -->|"아니요"| D["1번 설치하기, Y 입력"]
+    D --> E["로그인, 바로가기, 바로 시작을 차례로 질문"]
+    E --> F["AI와 대화"]
+    C -->|"예"| G["Enter 키"]
+    G --> F
+    F --> H["exit 입력 뒤 Enter, 메뉴로 돌아옴"]
+    H --> I["0번 끝내기"]
 ```
 
-### 그만 쓸 때
+같은 내용을 글로 적으면:
 
+1. 압축을 풀고 `.bat` 파일을 더블클릭합니다.
+2. 설치 전이면 `1` → `Y`로 설치하고, 이어지는 질문(로그인, 바로가기, 바로 시작)에 답합니다.
+3. 설치돼 있으면 Enter만 눌러 AI와 대화를 시작합니다.
+4. `agy` 화면에서 `/exit`를 입력하고 Enter를 누르면 메뉴로 돌아옵니다. `0`으로 끝냅니다.
+
+### 그림 2. 문제가 생겼을 때와 그만 쓸 때
+
+문제가 생기면 진단부터 하고, 그만 쓸 때는 로그아웃을 먼저 한 뒤 제거합니다.
+
+```mermaid
+flowchart TD
+    P["문제가 생김"] --> Q["7번 문제 진단"]
+    Q --> R{"해결됐나"}
+    R -->|"예"| S["계속 사용"]
+    R -->|"아니요"| T["TROUBLESHOOT_KO.txt 확인, 결과 파일 저장"]
+    U["그만 쓰기"] --> V["5번 로그아웃"]
+    V --> W["9번 제거, 1단계 또는 2단계"]
+    W --> X["지울 목록 확인 뒤 Y 또는 전부삭제"]
+    X --> Y["남은 것은 직접 정리"]
 ```
-[5] 로그아웃 → [9] 제거 → 1 또는 2 → 목록 확인 → Y 또는 전부삭제 → 남은 것 직접 정리
-```
+
+같은 내용을 글로 적으면:
+
+1. 문제가 생기면 `7`로 진단합니다. 화면의 "해결" 줄을 읽고, 필요하면 복구에 `Y`를 입력합니다.
+2. 해결되지 않으면 [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt)를 보고, 결과 파일을 저장해 **직접 열어 확인한 뒤** 공유합니다.
+3. 그만 쓸 때는 `5`(로그아웃) → `9`(제거) → `1` 또는 `2` → 목록 확인 → `Y` 또는 `전부삭제` 순서입니다. 남는 것은 [남는 것 표](#uninstall)를 보고 직접 정리합니다.
 
 <a id="architecture"></a>
 
 ## 아키텍처
 
+### 그림 3. 키트의 구성
+
+작은 실행 파일이 메뉴 파일을 켜고, 메뉴 파일이 `agy`와 내 PC의 기록을 다룹니다. 서버는 없습니다.
+
+```mermaid
+flowchart LR
+    subgraph PC["내 PC"]
+        U["사용자"] --> B["bat 실행 파일"]
+        B --> M["menu.ps1 메뉴와 기능"]
+        M --> A["agy 프로그램"]
+        M --> K["키트 기록 폴더"]
+    end
+    subgraph NET["인터넷, Google"]
+        I["공식 설치 주소"]
+        S["Antigravity 서비스"]
+    end
+    M -->|"설치와 연결 확인"| I
+    A -->|"로그인과 대화"| S
 ```
-사용자
-  │ 더블클릭
-  ▼
-.bat (영문 글자만, 작은 실행기)
-  │ Windows PowerShell 5.1 을 전체 경로로 실행
-  ▼
-menu.ps1 (한글 메뉴 + 기능)
-  ├─ 상태 확인 ───── agy.exe 위치, 버전, PATH
-  ├─ 설치 ────────── 공식 설치 명령 (별도 PowerShell)
-  ├─ 실행·계정·고급 ─ agy.exe (같은 창)
-  ├─ 진단 ────────── 로컬 점검 + 서버 2곳 연결 확인
-  ├─ 제거 ────────── 고정된 허용 목록만 삭제
-  └─ 키트 기록 ───── %LOCALAPPDATA%\AgyOneClickKit
-```
+
+| 구성 | 하는 일 |
+|---|---|
+| `.bat` 실행 파일 | 영문 글자만 있는 작은 실행기. Windows PowerShell 5.1을 전체 경로로 불러 `menu.ps1`을 실행 |
+| `menu.ps1` | 한글 메뉴와 모든 기능 (상태 확인, 설치, 실행, 계정, 진단, 제거, 고급 기능) |
+| `agy` 프로그램 | Google의 AI 프로그램. 키트와 같은 창에서 실행 |
+| 키트 기록 폴더 | `%LOCALAPPDATA%\AgyOneClickKit`. 최근 폴더, PATH 백업 등 |
+| 공식 설치 주소 | 설치할 때와 `7`번 연결 확인 때만 접속 |
+| Antigravity 서비스 | 로그인과 AI 대화. `agy`가 직접 접속 |
 
 - **파일 두 개 구조:** 한글이 든 `.bat`은 Windows에서 글자가 깨지기 쉬워, `.bat`은 영문만 쓰고 한글은 `menu.ps1`(UTF-8 BOM)에 둡니다.
 - **`menu.ps1`의 구역:** 환경 정보, 상태 판정, PATH, 동작(설치·업데이트·시작·계정), 진단, 바로가기, 제거, 고급 기능, 도움말, 화면(UI).
@@ -680,14 +753,41 @@ menu.ps1 (한글 메뉴 + 기능)
 
 ### 데이터가 어디로 가나
 
-```
-[키트] ── 연결 확인 (HEAD 요청) ──▶ antigravity.google, Google 업데이트 서버
-[키트] ── 설치할 때만 ───────────▶ 공식 설치 스크립트 내려받아 실행
-[agy]  ── 대화, 파일 내용 등 ─────▶ Google 서비스 (Google 약관과 개인정보처리방침 적용)
-[키트] ── 기록 ──────────────────▶ 내 PC 안에만 저장
+### 그림 4. 누가 누구에게 무엇을 보내나
+
+키트가 직접 인터넷에 접속하는 경우는 설치와 문제 진단뿐이고, 로그인과 대화는 `agy`가 Google과 주고받습니다.
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant K as 키트
+    participant A as agy
+    participant G as Google
+    U->>K: 7번 문제 진단
+    K->>G: 연결 확인 요청, 2곳
+    U->>K: 1번 설치, Y
+    K->>K: PATH와 터미널 설정을 내 PC에 백업
+    K->>G: 공식 설치 스크립트 요청
+    G-->>K: 설치 스크립트와 agy
+    U->>K: 4번 로그인
+    K->>A: 로그인 명령 실행
+    A->>G: 브라우저에서 Google 로그인
+    K->>A: 로그인 상태 확인
+    A-->>K: 결과 코드만 사용
+    U->>A: 대화 입력
+    A->>G: 대화와 파일 내용
+    G-->>A: AI 답변
 ```
 
-- 연결 확인은 **문제 진단 `[7]`** 에서만 합니다. 대상은 `https://antigravity.google/cli/install.ps1`과 `agy`의 업데이트 정보 서버(`run.app` 주소)입니다.
+| 언제 | 보내는 곳 | 보내는 것 | 누가 |
+|---|---|---|---|
+| `7` 문제 진단 | `antigravity.google`, Google 업데이트 서버(`run.app` 주소) | 연결 확인 요청 (HEAD) | 키트 |
+| `1` 설치 | 공식 설치 주소 | 설치 스크립트를 받아 실행 | 키트 |
+| 로그인 | Google | Google 로그인 정보 (브라우저에서 입력) | `agy` |
+| AI 대화 | Google 서비스 | 입력한 글, 파일 내용 (Google 약관·개인정보처리방침 적용) | `agy` |
+| 키트의 기록 | 내 PC 안 | 최근 폴더, 백업 등 | 키트 |
+
+- 연결 확인은 **문제 진단 `[7]`** 에서만 합니다. 대상은 `https://antigravity.google/cli/install.ps1`과 `agy`의 업데이트 정보 서버입니다.
 - 키트 코드에는 사용 기록을 만든 사람에게 보내는 기능이 없습니다.
 - `agy update`, 플러그인, MCP처럼 **`agy`가 하는 통신**은 `agy`와 그 도구의 몫입니다.
 
@@ -714,7 +814,7 @@ menu.ps1 (한글 메뉴 + 기능)
 | `-ExecutionPolicy Bypass` | `.bat`은 이 설정으로 같은 폴더의 `menu.ps1`을 실행합니다. 두 파일은 텍스트라 메모장으로 읽어 볼 수 있습니다. 믿을 수 있는 곳에서 받은 것만 실행하세요. |
 | AI의 파일 접근 | AI가 작업 폴더의 파일을 읽고 바꿀 수 있습니다. 넓은 폴더를 피하고 백업하세요. |
 | 대화 내용 | 입력한 글과 파일 내용이 Google로 전달될 수 있습니다. 비밀번호, 키, 고객·직원의 개인정보, 회사 비밀은 넣지 마세요. |
-| 플러그인, MCP | 다른 사람이 만든 코드가 실행될 수 있습니다. MCP 추가 메뉴는 `--env`, `--header`, `-e`, `-H`를 따로 쓰거나 `=`로 붙인 형태를 막습니다. **비밀 값을 걸러 주는 검사는 아닙니다.** 다른 형태는 통과할 수 있으니 이름·주소·인자에 비밀 값을 넣지 마세요. |
+| 플러그인, MCP | 다른 사람이 만든 코드가 실행될 수 있습니다. MCP 추가 메뉴는 `--env`, `--header`, `-e`, `-H`를 따로 쓴 형태와 값을 붙여 쓴 형태(`=값`, `-e이름=값`, `-H이름:값`)를 막고, 너무 긴 값도 거절합니다. **비밀 값을 걸러 주는 검사는 아닙니다.** 다른 형태는 통과할 수 있으니 이름·주소·인자에 비밀 값을 넣지 마세요. |
 | PATH·터미널 설정 백업 | 원래 PATH와 PowerShell 설정 파일이 그대로 들어 있습니다(비밀 값이 있었다면 그것도). 공유하지 마세요. |
 | 진단 결과 파일 | 사용자 이름과 홈 경로를 가리지만 **모든 개인정보를 보장하지 않습니다.** 공유하기 전에 직접 열어 확인하세요. |
 | 화면 캡처 | 로그인 화면의 이메일, 인증 코드, 토큰, 주소(URL)는 가리고 보내세요. |
@@ -785,6 +885,10 @@ menu.ps1 (한글 메뉴 + 기능)
 
 이 키트는 Windows 전용입니다. 다른 기기의 `agy` 사용은 공식 문서를 보세요.
 
+### Releases에 0.10.0이 안 보여요
+
+아직 `v0.10.0` Release를 만들지 않았습니다. [다운로드 방법](#download)의 `Code` → `Download ZIP`으로 받으세요.
+
 ### 로그인하면 키트가 내 비밀번호를 보나요?
 
 키트는 비밀번호를 입력받지 않습니다. 로그인은 `agy`가 여는 Google 화면에서 합니다.
@@ -814,7 +918,9 @@ menu.ps1 (한글 메뉴 + 기능)
 | 항목 | 상태 |
 |---|---|
 | 상태 판정, PATH 편집, 제거 규칙, 메뉴 입력, 인자 전달 | 자동 시험 (가짜 `agy`와 임시 폴더) |
-| README의 MD와 HTML 글자·링크 일치 | 자동 시험 |
+| 한국어·영어 README의 구조, 필수 항목, 상대 링크 | 자동 시험 |
+| README의 Mermaid 그림 4개 표시 | GitHub 웹 화면에서 확인 (다른 편집기는 확인하지 않음) |
+| `Download ZIP`과 같은 묶음을 풀어 `.bat` 실행 (가짜 `agy`, 격리 폴더) | 확인 |
 | PATH 레지스트리 읽기·쓰기 | 시험 전용 키에서만 확인 |
 | `.bat` 실행 → 도움말 → 종료 (`cmd`, 입력 자동 전달) | 확인 |
 | 실행 중 Ctrl+C를 눌러도 키트가 유지됨 | 가짜 프로그램으로만 확인 (실제 `agy`는 미검증) |
@@ -836,7 +942,7 @@ menu.ps1 (한글 메뉴 + 기능)
 | 업데이트 | 미검증 |
 | 사용량 보기(`agy usage`) | 미검증 |
 | Windows 10, ARM64, 다른 Windows 버전, 다른 언어의 Windows, 다른 PC, 네트워크 폴더 | 미검증 |
-| 코드 검사 도구(lint) | 실행하지 않음 (도구 미설치) |
+| 코드 검사 도구(PSScriptAnalyzer 1.25.0) | 오류 0건. 남은 경고는 작성 방식(스타일)에 관한 것 |
 
 <a id="legal"></a>
 
@@ -860,6 +966,8 @@ menu.ps1 (한글 메뉴 + 기능)
 
 - 저작권 표시: **Copyright 2026 SoDam AI Studio**
 - 라이선스: [Apache License 2.0](./LICENSE). 고지: [NOTICE](./NOTICE)
+- 위 저작권 표시의 범위는 이 키트의 코드, 설명서, 화면 그림입니다. `agy` 프로그램, Google의 상표, 인용한 약관 문장은 **포함하지 않습니다.**
+- 키트에는 다른 사람이 만든 라이브러리, 글꼴, 아이콘 파일이 들어 있지 않습니다.
 - 이 키트는 AI 코딩 도구의 도움을 받아 작성했습니다. AI의 도움을 받은 결과물이 저작권으로 보호되는 범위는 나라와 사안에 따라 다를 수 있습니다.
 
 | Apache 2.0에서 (요약, 원문 우선) | 내용 |
