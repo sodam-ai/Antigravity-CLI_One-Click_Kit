@@ -135,27 +135,22 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 **지금 상태(2026-12-25):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **공개**입니다. 정식판은 없고 **시험판**만 있으며, [검증 상태](#verify)의 미검증 항목이 남아 있습니다.
 
-| 버전 | 지금 받을 수 있나 | 어디서 |
+| 버전 | 받는 곳 | 설명 |
 |---|---|---|
-| 0.10.0 (최신, 시험판) | 예 | 저장소의 `Code` → `Download ZIP`. 개발용 파일(`tests`, `tools`)도 함께 들어 있습니다 |
-| 0.10.0 배포 묶음 (`v0.10.0` Release, pre-release) | **아직 없음** | 만들어지면 Releases의 Assets |
-| `v0.9.0` Release (pre-release) | 예 | 옛 시험판입니다. 0.10.0에서 고친 것이 없어 **권장하지 않습니다** |
+| 0.10.0 (최신, 시험판) | Releases의 `v0.10.0` (pre-release) | **권장.** 쓰는 데 필요한 파일만 담겨 있고, 확인값이 함께 있습니다 |
+| 0.10.0 저장소 내려받기 | 저장소의 `Code` → `Download ZIP` | 개발용 파일(`tests`, `tools`)도 함께 들어 있고 확인값이 없습니다 |
+| `v0.9.0` Release (pre-release) | Releases | 옛 시험판입니다. 0.10.0에서 고친 것이 없어 **권장하지 않습니다** |
 
-**0.10.0 받는 순서 (지금)**
+**받는 순서**
 
 1. 인터넷 브라우저에서 `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` 페이지를 엽니다.
-2. **`Code`** 단추를 누르고 **`Download ZIP`** 을 고릅니다.
-3. 받은 ZIP의 압축을 풉니다. `Antigravity-CLI_One-Click_Kit-main` 폴더 안의 `.bat` 파일을 씁니다.
-
-이 방법에는 파일이 바뀌지 않았는지 확인하는 `.sha256` 값이 없습니다. 주소가 위와 같은지 확인하고, **출처를 모르는 곳에서 받은 파일은 실행하지 마세요.**
-
-**`v0.10.0` Release가 만들어진 뒤에 받는 순서**
-
-1. 같은 페이지에서 **Releases**를 누르고 `v0.10.0`을 찾습니다.
-2. **Assets** 목록에서 아래 두 파일을 받습니다. 함께 보이는 **"Source code"** 파일은 개발용 파일이 섞여 있으니 받지 않습니다.
+2. **Releases**를 누르고 `v0.10.0`을 찾습니다.
+3. **Assets** 목록에서 아래 두 파일을 받습니다. 함께 보이는 **"Source code"** 파일은 개발용 파일이 섞여 있으니 받지 않습니다.
 
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (프로그램 묶음)
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (파일이 바뀌지 않았는지 확인하는 값)
+
+**출처를 모르는 곳에서 받은 파일은 실행하지 마세요.**
 
 **받은 파일 확인 (선택, 권장)**
 
@@ -439,7 +434,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### 배포하는 방법
 
-저장소와 `v0.9.0` 시험판 Release는 **공개**되어 있고, `v0.10.0` Release는 아직 없습니다. 정식판을 내려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
+저장소와 시험판 Release(`v0.10.0`, 옛 `v0.9.0`)는 **공개**되어 있습니다. 정식판을 내려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
 
 1. 작업용 branch에서 고치고 commit합니다. `main`에 바로 올리지 않습니다.
 2. 테스트와 빌드를 합니다.
@@ -885,9 +880,9 @@ sequenceDiagram
 
 이 키트는 Windows 전용입니다. 다른 기기의 `agy` 사용은 공식 문서를 보세요.
 
-### Releases에 0.10.0이 안 보여요
+### 어떤 파일을 받아야 하나요?
 
-아직 `v0.10.0` Release를 만들지 않았습니다. [다운로드 방법](#download)의 `Code` → `Download ZIP`으로 받으세요.
+Releases의 `v0.10.0`에서 `.zip`과 `.sha256` 두 파일을 받으세요. 함께 보이는 "Source code"는 받지 않아도 됩니다. [다운로드 방법](#download)
 
 ### 로그인하면 키트가 내 비밀번호를 보나요?
 

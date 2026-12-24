@@ -136,27 +136,22 @@ The flow pictures in this document are written in a text format called **Mermaid
 
 **Current status (2026-12-25):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **public**. There is no finished release, only **trial versions**, and the items in [Verification status](#verify) are still not verified.
 
-| Version | Available now? | Where |
+| Version | Where to get it | Notes |
 |---|---|---|
-| 0.10.0 (latest, trial) | Yes | `Code` → `Download ZIP` on the repository. It also contains developer files (`tests`, `tools`) |
-| 0.10.0 release package (`v0.10.0` Release, pre-release) | **Not yet** | Assets on the Releases page, once it is created |
-| `v0.9.0` Release (pre-release) | Yes | An older trial. It lacks the fixes in 0.10.0, so it is **not recommended** |
+| 0.10.0 (latest, trial) | `v0.10.0` on the Releases page (pre-release) | **Recommended.** Holds only the files you need, with a check value |
+| 0.10.0 repository download | `Code` → `Download ZIP` on the repository | Also contains developer files (`tests`, `tools`) and has no check value |
+| `v0.9.0` Release (pre-release) | Releases page | An older trial. It lacks the fixes in 0.10.0, so it is **not recommended** |
 
-**How to get 0.10.0 now**
+**How to get it**
 
 1. Open `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` in a web browser.
-2. Click the **`Code`** button and choose **`Download ZIP`**.
-3. Extract the ZIP. Use the `.bat` file inside the `Antigravity-CLI_One-Click_Kit-main` folder.
-
-This way has no `.sha256` value to check that the file did not change. Make sure the address is the one above, and **do not run files from a source you do not know.**
-
-**How to get it after the `v0.10.0` Release exists**
-
-1. On the same page click **Releases** and find `v0.10.0`.
-2. Download these two files from the **Assets** list. Do not take the **"Source code"** files shown with them; they contain developer files.
+2. Click **Releases** and find `v0.10.0`.
+3. Download these two files from the **Assets** list. Do not take the **"Source code"** files shown with them; they contain developer files.
 
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (the program package)
 - `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (a value used to check that the file did not change)
+
+**Do not run files from a source you do not know.**
 
 **Check the file (optional, recommended)**
 
@@ -440,7 +435,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### How to release
 
-The repository and the `v0.9.0` trial Release are **public**; there is no `v0.10.0` Release yet. Before a finished release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
+The repository and the trial Releases (`v0.10.0` and the older `v0.9.0`) are **public**. Before a finished release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
 
 1. Change and commit on a work branch. Do not upload straight to `main`.
 2. Run the tests and the build.
@@ -886,9 +881,9 @@ The menu, help, parts of diagnosis and uninstall open, but install, sign-in, AI 
 
 This kit is Windows only. For `agy` on other devices, see the official docs.
 
-### I cannot find 0.10.0 on the Releases page
+### Which file should I download?
 
-The `v0.10.0` Release has not been created yet. Use `Code` → `Download ZIP` as described in [How to download](#download).
+Take the `.zip` and `.sha256` files of `v0.10.0` on the Releases page. You do not need the "Source code" files shown with them. See [How to download](#download).
 
 ### Does the kit see my password when I sign in?
 
