@@ -69,9 +69,20 @@ It 'logout runs agy logout and reports only what was confirmed' {
     $f = New-SignInContext -StatusExit 0 -Answers 'y'
     Set-Side $f.Dir 'logout-fail.txt' '1'
     Assert-Equal 'failed' (Invoke-KitLogout -Ctx $f.C)
-    $o = New-SignInContext -StatusExit 1
-    Assert-Equal 'done' (Invoke-KitLogout -Ctx $o.C)
+}
+
+# Exit code 1 might also mean the check itself failed, so logout stays available.
+It 'a signed-out answer still lets the user run logout and never claims more than it saw' {
+    $o = New-SignInContext -StatusExit 1 -Answers ''
+    $out = Get-Console { Assert-Equal 'cancelled' (Invoke-KitLogout -Ctx $o.C) }
     Assert-Equal 0 @(Get-FakeCalls $o.Dir).Count
+    Assert-True $out.Contains('로그아웃 상태로 보입니다') $out
+    $y = New-SignInContext -StatusExit 1 -Answers 'y'
+    Assert-Equal 'done' (Invoke-KitLogout -Ctx $y.C)
+    Assert-Equal 'logout' (@(Get-FakeCalls $y.Dir) -join ';')
+    $n = New-SignInContext -StatusExit 1 -Answers 'y'
+    Set-Side $n.Dir 'logout-fail.txt' '1'
+    Assert-Equal 'failed' (Invoke-KitLogout -Ctx $n.C)
 }
 
 It 'diagnosis reports the sign-in state without the e-mail' {

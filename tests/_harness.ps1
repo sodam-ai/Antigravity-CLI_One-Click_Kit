@@ -83,6 +83,7 @@ public static class FakeAgy {
     static string Side(string n) { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, n); }
     static string Read(string n, string d) { return File.Exists(Side(n)) ? File.ReadAllText(Side(n)).Trim() : d; }
     public static int Main(string[] a) {
+        if (File.Exists(Side("sleep.txt"))) System.Threading.Thread.Sleep(30000);
         if (a.Length == 1 && a[0] == "--version") {
             Console.WriteLine(Read("version.txt", "1.5.19"));
             return int.Parse(Read("exit.txt", "0"));
@@ -111,7 +112,7 @@ public static class FakeAgy {
             return int.Parse(Read("status-exit.txt", "1"));
         }
         if (a.Length > 0 && a[0] == "login" && File.Exists(Side("login-ok.txt"))) File.WriteAllText(Side("status-exit.txt"), "0");
-        if (a.Length == 1 && a[0] == "logout" && !File.Exists(Side("logout-fail.txt"))) File.WriteAllText(Side("status-exit.txt"), "1");
+        if (a.Length == 1 && a[0] == "logout") { if (File.Exists(Side("logout-fail.txt"))) return 1; File.WriteAllText(Side("status-exit.txt"), "1"); }
         var sb = new StringBuilder();
         foreach (var x in a) sb.Append(x).Append('\n');
         sb.Append("--END--\n");

@@ -765,16 +765,16 @@ function Invoke-KitLogout {
     $folder = Get-LoginFolder $Ctx
     if (-not $folder) { Show-LoginFolderProblem; return 'blocked' }
     $status = Get-AgyLoginStatus -Exe $state.Exe
-    if ($status -eq 'out') { Write-KitLine '이미 로그아웃 상태입니다.' 'Green'; return 'done' }
     if ($status -ne 'unsupported') {
         Write-Host ''
+        if ($status -eq 'out') { Write-KitLine '로그아웃 상태로 보입니다. 확인이 실패했을 수도 있으니, 원하면 한 번 더 지울 수 있습니다.' 'Cyan' }
         Write-KitLine 'agy logout 으로 저장된 로그인 정보를 지웁니다.' 'White'
         Write-KitLine '주의: 이 Windows 계정에서 쓰는 다른 agy 창과 작업도 함께 로그아웃됩니다.' 'Yellow'
         if (Test-AgyRunning -Ctx $Ctx) { Write-KitLine '지금 실행 중인 agy 가 있습니다. 그 작업이 끝난 뒤에 하는 것을 권합니다.' 'Yellow' }
         if ($env:GEMINI_API_KEY) { Write-KitLine '참고: GEMINI_API_KEY 환경 변수는 로그아웃해도 남습니다.' 'Yellow' }
         if (-not (Confirm-YesNo $Ctx '로그아웃할까요?')) { Write-KitLine '취소했습니다.'; return 'cancelled' }
         Invoke-Agy -Ctx $Ctx -Exe $state.Exe -Arguments 'logout' -WorkingDirectory $folder
-        if ((Get-AgyLoginStatus -Exe $state.Exe) -eq 'out') { Show-Result -Ok $true -Message '로그아웃을 확인했습니다.'; return 'done' }
+        if ($script:LastAgyExit -eq 0 -and (Get-AgyLoginStatus -Exe $state.Exe) -eq 'out') { Show-Result -Ok $true -Message '로그아웃을 확인했습니다.'; return 'done' }
         Show-Result -Ok $false -Message '로그아웃을 확인하지 못했습니다. 위의 agy 메시지를 확인하세요.' -NextKey '7'
         return 'failed'
     }
@@ -1271,6 +1271,10 @@ function Remove-KitData {
 function Invoke-PlanItem {
     param($Ctx, $Item, $Done)
     if (-not (Test-AllowedTarget -Ctx $Ctx -Item $Item)) { return New-PlanResult $Item.Id 'failed' "허용 목록에 없는 대상: $($Item.Path)" }
+    # A program file that cannot be deleted may be running, so its data stays too.
+    if ($Item.Id -eq 'clidata' -and @($Done | Where-Object { $_.Id -eq 'agyexe' -and $_.Result -eq 'failed' }).Count) {
+        return New-PlanResult $Item.Id 'skipped' '프로그램 파일을 지우지 못했습니다(사용 중일 수 있음). 대화 기록과 설정은 그대로 둡니다.'
+    }
     if ($Item.Type -eq 'pathentry') {
         if (@($Done | Where-Object { $_.Id -eq 'agyexe' -and ($_.Result -eq 'failed' -or $_.Result -eq 'skipped') }).Count) {
             return New-PlanResult $Item.Id 'skipped' '프로그램 파일이 남아 있어 PATH 는 그대로 둡니다.'
@@ -1561,7 +1565,7 @@ function Show-RawAgyHelp {
 # Runs agy without a window of its own and with nothing on its input, so it can never wait
 # for typing. Returns the exit code and the printed text, or nothing when it did not finish.
 function Invoke-AgyCaptured {
-    param([string]$Exe, [string[]]$Arguments)
+    param([string]$Exe, [string[]]$Arguments, [int]$TimeoutMs = 20000)
     try {
         $psi = New-Object System.Diagnostics.ProcessStartInfo
         $psi.FileName = $Exe
@@ -1577,7 +1581,7 @@ function Invoke-AgyCaptured {
         $proc.StandardInput.Close()
         $out = $proc.StandardOutput.ReadToEndAsync()
         $err = $proc.StandardError.ReadToEndAsync()
-        if (-not $proc.WaitForExit(20000)) { try { $proc.Kill() } catch {}; return $null }
+        if (-not $proc.WaitForExit($TimeoutMs)) { try { $proc.Kill() } catch {}; return $null }
         # A background program started by agy could keep the output open, so reading is bounded.
         [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($out, $err), 3000)
         $text = (@($out, $err) | Where-Object { $_.IsCompleted -and $_.Result } | ForEach-Object { $_.Result }) -join "`n"
@@ -1606,7 +1610,8 @@ function Test-AgyCommand {
 function Get-AgyLoginStatus {
     param([string]$Exe)
     if (-not (Test-AgyCommand -Exe $Exe -Name 'login')) { return 'unsupported' }
-    $r = Invoke-AgyCaptured -Exe $Exe -Arguments 'login', '--status'
+    # Shorter limit: the main screen waits for this every time it is drawn.
+    $r = Invoke-AgyCaptured -Exe $Exe -Arguments 'login', '--status' -TimeoutMs 8000
     if (-not $r) { return 'unknown' }
     switch ($r.Exit) { 0 { 'in' } 1 { 'out' } default { 'unknown' } }
 }

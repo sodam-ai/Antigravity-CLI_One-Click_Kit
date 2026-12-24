@@ -14,7 +14,12 @@ $unreadable = 0
 foreach ($f in $files) {
     # A failed read must skip the file. Otherwise $text still holds the previous file
     # and would be written over this one.
-    try { $text = [IO.File]::ReadAllText($f.FullName, $strict) }
+    # ReadAllText switches to a lenient decoder when it sees a BOM, so decode the bytes here.
+    try {
+        $raw = [IO.File]::ReadAllBytes($f.FullName)
+        $skip = if ($raw.Length -ge 3 -and $raw[0] -eq 0xEF -and $raw[1] -eq 0xBB -and $raw[2] -eq 0xBF) { 3 } else { 0 }
+        $text = $strict.GetString($raw, $skip, $raw.Length - $skip)
+    }
     catch { Write-Host "NOT UTF-8, left unchanged: $($f.Name)"; $unreadable++; continue }
     $text = ($text -replace "`r`n", "`n") -replace "`n", "`r`n"
     if ($f.Extension -eq '.bat') {
