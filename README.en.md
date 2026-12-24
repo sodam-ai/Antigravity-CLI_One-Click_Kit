@@ -2,7 +2,7 @@
 
 A **Korean menu** for Windows that helps you install, run and manage Antigravity CLI (`agy`) by **pressing a number**.
 
-[한국어](./README.md) · **English** · version **0.9.0 (pre-release)** · document date 2026-11-29
+[한국어](./README.md) · **English** · version **0.10.0 (pre-release)** · document date 2026-12-25
 
 One-page guides (in Korean): [START_HERE_KO.txt](./START_HERE_KO.txt) · when stuck: [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt) · words used on the `agy` screen: [COMMANDS_KO.txt](./COMMANDS_KO.txt)
 
@@ -13,7 +13,7 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 ## Read before use
 
 > 1. This kit is **unofficial**. It is not made, endorsed or sponsored by Google, and has no affiliation with Google.
-> 2. **There is a terms-of-service risk.** Google's terms treat access to the service through third-party tools as a breach and say accounts may be suspended. The official FAQ also says that wrapping `agy` in other applications is not supported under consumer plans. Whether this kit falls under these statements **has not been determined, and no confirmation that it is allowed has been obtained.** Read [Terms and conditions of the service](#legal-terms) first.
+> 2. **Breaking the terms can get your Antigravity access suspended.** Google's Additional Terms and FAQ, checked on 2026-12-25, say that wrapping the unmodified `agy` through its supported interfaces is **permitted**. Using the sign-in data (OAuth tokens) directly in other software, changing or bypassing the `agy` runtime, and sharing or reselling entitlements are **prohibited**. This kit runs the installed `agy` as it is, but **Google has not confirmed it.** Read [Terms and conditions of the service](#legal-terms).
 > 3. **Antigravity is not available to anyone under 18** (Google's official FAQ).
 > 4. **A real install, sign-in, sign-out and update are not verified.** A real uninstall was checked only once, with an earlier version. See [Verification status](#verify).
 > 5. The AI **can read and change files in the folder you choose.** Copy important files somewhere else first.
@@ -100,16 +100,16 @@ The same content comes in two forms: `README.en.md` (for text editors and GitHub
 
 ## How to download
 
-**Current status (2026-11-29):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **private**. The 0.9.0 trial version is placed on its Releases page as `v0.9.0`, marked **pre-release**. **Only people with access to the repository** can download it; without access, get it from the maker. **No public release has been made.**
+**Current status (2026-12-25):** the GitHub repository `sodam-ai/Antigravity-CLI_One-Click_Kit` is **public**. The 0.10.0 trial version is placed on its Releases page as `v0.10.0`, marked **pre-release**. Anyone can download it, but it is **a trial version, not a finished release**, and the items in [Verification status](#verify) are still not verified.
 
-**How to get it (with access)**
+**How to get it**
 
-1. Sign in to GitHub in a web browser and open the repository page.
-2. Click **Releases** and find `v0.9.0`.
+1. Open `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` in a web browser.
+2. Click **Releases** and find `v0.10.0`.
 3. Download these two files from the **Assets** list.
 
-- `Antigravity-CLI-One-Click_Kit-0.9.0.zip` (the program package)
-- `Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256` (a value used to check that the file did not change)
+- `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (the program package)
+- `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (a value used to check that the file did not change)
 
 Do not use the **"Source code"** files also shown under Assets, or the repository "Download ZIP" button; they also contain developer files. **Do not run files from a source you do not know.**
 
@@ -120,7 +120,7 @@ Do not use the **"Source code"** files also shown under Assets, or the repositor
 3. Type this command and press Enter.
 
 ```
-certutil -hashfile Antigravity-CLI-One-Click_Kit-0.9.0.zip SHA256
+certutil -hashfile Antigravity-CLI-One-Click_Kit-0.10.0.zip SHA256
 ```
 
 4. The **64-character value** on the second line must be **the same** as the value **before** the file name inside the `.sha256` file (open it with Notepad). If it differs, do not run it; download it again.
@@ -145,7 +145,7 @@ There are two steps. **The kit itself needs no installation** (just extract it),
 
 1. **Double-click** the `.bat` file. You may see a warning such as "unknown publisher". Run it only if you trust the source and have checked the files. On a work PC, ask your administrator first.
 2. On the first screen choose **`[1] 설치하기`** (install). Pressing Enter also works. The help screen calls it `[1] 설치하기(처음 설정)` (first setup).
-3. The kit shows the official command it will run, what will change and the terms address. If you agree, type `Y`. Any other text, or Enter, cancels.
+3. The kit shows the official command it will run, what will change (including `agy` aliases that may be removed), the age limit and the terms address. If you agree, type `Y`. Any other text, or Enter, cancels. Before the installer starts, the kit backs up PATH and the PowerShell startup files to `%LOCALAPPDATA%\AgyOneClickKit`.
 4. The official installer shows messages in English. **Do not close the window or press Ctrl+C until it finishes.**
 5. The kit checks the installed file and version itself and tells you the result in Korean.
 6. Then it asks in turn about **sign-in → a desktop shortcut → quick start**. Each one runs only when you type `Y`, and you can stop at any point.
@@ -193,9 +193,10 @@ irm https://antigravity.google/cli/install.ps1 | iex
 The text below was produced by running the real menu code in a fake test environment. Version numbers and folders differ per PC. Colors and layout in a real window may differ.
 
 ```
-안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
-상태: 설치됨 · 버전 1.5.19    추천: 1번
+안티그래비티 CLI 원클릭 키트 (비공식) · 0.10.0 시험판
+상태: 설치됨 · 버전 1.6.4    추천: 1번
 시작 폴더: 문서\AntigravityWork (시작하면 자동 생성)
+로그인: 됨
 ─────────────────────────────
 [ 시작하기 ]
   [1] 바로 시작        위 폴더에서 AI 와 새 대화 (Enter)
@@ -203,7 +204,7 @@ The text below was produced by running the real menu code in a fake test environ
   [3] 폴더 바꿔 시작   폴더를 고른 뒤 시작
 [ 계정 ]
   [4] 로그인           Google 계정으로 로그인
-  [5] 로그아웃         로그아웃 방법 안내
+  [5] 로그아웃         저장된 로그인 지우기
 [ 관리 ]
   [6] 업데이트         새 버전으로 바꾸기
   [7] 문제 진단        문제 찾기와 간단한 복구
@@ -217,7 +218,7 @@ The text below was produced by running the real menu code in a fake test environ
 ### First screen (before installing)
 
 ```
-안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
+안티그래비티 CLI 원클릭 키트 (비공식) · 0.10.0 시험판
 상태: 설치 안 됨    추천: 1번
 ─────────────────────────────
 [ 처음 설정 ]
@@ -256,8 +257,8 @@ The text below was produced by running the real menu code in a fake test environ
 | 1 | Quick start (바로 시작) | New conversation in the start folder. Before installation: first setup |
 | 2 | Continue (이어서 하기) | Continue the last conversation in that folder |
 | 3 | Start in another folder (폴더 바꿔 시작) | Pick a folder, then new, continue, or open by conversation ID |
-| 4 | Sign in (로그인) | Opens `agy` in the kit's own empty folder (`%LOCALAPPDATA%\AgyOneClickKit\login-folder`) for Google sign-in |
-| 5 | Sign out (로그아웃) | Opens `agy` in the same folder; you type `/logout`, then `/exit`. The kit cannot confirm the result, and with an API key `/logout` may have no effect |
+| 4 | Sign in (로그인) | Runs `agy login` and checks that you are signed in. If the browser does not open, you can retry with a copyable address (`--no-browser`). An older `agy` without that command is opened in the kit's own empty folder (`%LOCALAPPDATA%\AgyOneClickKit\login-folder`) for Google sign-in |
+| 5 | Sign out (로그아웃) | Asks first, runs `agy logout`, then checks that you are signed out. **Other `agy` work in this Windows account is signed out too.** With an older `agy` you type `/logout`, then `/exit`, and the kit cannot confirm the result |
 | 6 | Update (업데이트) | Runs `agy update` |
 | 7 | Diagnose (문제 진단) | Checks the installation, repairs with your consent, saves a report |
 | 8 | Help (도움말) | Order of use, plain words, notes for the `agy` screen |
@@ -275,6 +276,7 @@ The text below was produced by running the real menu code in a fake test environ
 | 4 | Installed plugins | `agy plugin list` |
 | 5 | MCP connection list | `agy mcp list` |
 | 6 | Saved conversations and size | `agy conversations list` |
+| U | Account usage (shown only when `agy` supports it) | `agy usage` |
 | 7 | Validate a plugin | `agy plugin validate target` |
 | 8, 9 | Install, remove a plugin | `agy plugin install name`, `agy plugin uninstall name` |
 | E, D | Enable, disable a plugin | `agy plugin enable name`, `agy plugin disable name` |
@@ -282,7 +284,7 @@ The text below was produced by running the real menu code in a fake test environ
 | M | Add an MCP connection | `agy mcp add name -- command arguments` |
 | R, N, F | Remove, enable, disable MCP | `agy mcp remove name`, `agy mcp enable name`, `agy mcp disable name` |
 | S | Desktop shortcut | Create, delete, or repair an old shortcut |
-| H | `[H]` raw `agy` help | Shows `agy --help` with Korean notes added by the kit (based on 1.5.19) |
+| H | `[H]` raw `agy` help | Shows `agy --help` with Korean notes added by the kit (based on 1.6.4) |
 | 0 | Back | Return to the first screen |
 
 - Items that **change** something (8, 9, E, D, I, M, R, N, F) show the command and run only after `Y`.
@@ -302,7 +304,7 @@ The text below was produced by running the real menu code in a fake test environ
 
 ### Using the `agy` screen
 
-The `agy` screen is in **English**. The kit does not translate it; it shows a short Korean note just before opening it and waits for Enter only the first time for quick start, continue and start in another folder, but every time for sign-in and sign-out (`0` cancels). Write what you want in everyday language. Good first requests:
+The `agy` screen is in **English**. The kit does not translate it; it shows a short Korean note just before opening it and waits for Enter only the first time for quick start, continue and start in another folder, but every time for sign-in (`0` cancels). Write what you want in everyday language. Good first requests:
 
 - Explain in simple words which files are in this folder.
 - Without changing any file, summarize this document in three lines.
@@ -356,7 +358,7 @@ A conversation ID must start with an English letter or digit, may contain only E
 
 | Environment variable | Used by | Notes |
 |---|---|---|
-| `GEMINI_API_KEY` | The kit only checks **whether it exists** | The value is never shown or stored. If it is set, sign-in, sign-out and Diagnose tell you. |
+| `GEMINI_API_KEY` | The kit only checks **whether it exists** | The value is never shown or stored. If it is set, sign-in, sign-out and Diagnose tell you, and the first screen does not recommend signing in. |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` | `agy` (not used by the kit) | According to the official troubleshooting page, setting it to `true` turns off the automatic update of `agy`. It is separate from the kit's `[6]`. |
 | `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | Read by the kit | Windows creates these itself. You do not set them. |
 
@@ -395,7 +397,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### How to release
 
-**No public release is made.** There is only the trial Release `v0.9.0` in the private repository. Before a public release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
+The repository and its trial (pre-release) Releases are **public**. Before a finished release, the unverified items in [Verification status](#verify) and the issue in [Trademarks and names](#legal) must be settled. To release a change, the order is:
 
 1. Change and commit on a work branch. Do not upload straight to `main`.
 2. Run the tests and the build.
@@ -434,7 +436,7 @@ Download the new ZIP, **extract it into a new folder** and run the `.bat` there.
 
 ### Steps
 
-1. If you also want to sign out, use **`[5]` first**. **Uninstalling is not signing out.**
+1. If you also want to sign out, use **`[5]` first** (only possible while `agy` still runs). **Uninstalling is not signing out.**
 2. Close every `agy` window and press `[9]`.
 3. Choose `1` (program only, default) or `2` (remove as much as possible).
 4. **Read** the lists of what will be deleted and what will be kept.
@@ -454,7 +456,7 @@ Download the new ZIP, **extract it into a new folder** and run the `.bat` there.
 | The `agy\bin` entry in the user PATH | that entry only | that entry only |
 | This kit's desktop shortcut (including one whose target is gone after a rename or move; not one that points at an unplugged drive; a shortcut to a kit that still exists in another folder is kept) | delete | delete |
 | `.gemini\antigravity-cli` (history, settings) | keep | **delete** |
-| This kit's records | keep | delete (PATH backups are kept) |
+| This kit's records | keep | delete (PATH and terminal settings backups are kept) |
 | Everything else in `.gemini`, shared settings (config), other products' data | keep | keep |
 | Sign-in entry in Windows Credential Manager | not touched | not touched |
 | Terminal startup settings changed during install | not reverted | not reverted |
@@ -468,17 +470,18 @@ A "complete wipe" is **not promised.** In the official documentation checked on 
 | What remains | What you can do yourself |
 |---|---|
 | Sign-in data | Sign out with `[5]` before uninstalling. To check what is left, search Windows for "Credential Manager" (delete only entries you are sure about) |
-| Terminal startup settings | Diagnose `[7]` shows the file and line number of any `agy` alias (you can run it before uninstalling) |
-| PATH backups | `%LOCALAPPDATA%\AgyOneClickKit\path-backup` |
+| Terminal startup settings | Compare your files with the backup made before installing (`%LOCALAPPDATA%\AgyOneClickKit\profile-backup`) and restore by hand. Diagnose `[7]` only shows the file and line that **define** an `agy` alias |
+| Backups | `%LOCALAPPDATA%\AgyOneClickKit\path-backup`, `profile-backup` |
 | Your work folder `Documents\AntigravityWork` | The kit does not delete it **because it may hold your files.** Check it, then clean it yourself |
 | Diagnosis reports | `agy-diagnose-date-time.txt` in your Documents folder |
 | The kit folder itself | Delete it yourself when you no longer need it |
 
 ### Safety rules that stop deletion
 
-- While `agy` is running nothing is deleted, and the program is never force-closed.
+- While `agy` is running nothing is deleted, and the program is never force-closed. Another user's `agy` in another Windows sign-in session is not counted.
 - Nothing outside the kit's fixed list is deleted.
 - Junctions and symbolic links are not followed.
+- If the program file `agy.exe` cannot be deleted (it may be in use), the conversation history and settings are not deleted either.
 - An `agy` installed another way (for example `winget`) is not deleted.
 
 ### Reinstall
@@ -489,7 +492,18 @@ After uninstalling, press `[1] 설치하기` (install) on the first screen. If y
 
 ## Summary of changes
 
-No version has been publicly released yet. These are the changes made while building the **0.9.0 pre-release** (all based on saved records dated 2026-11-29). Click a title to open it.
+There is no **finished** release yet. These are the changes in the trial versions. Click a title to open it.
+
+<details>
+<summary>0.10.0 (2026-12-25) agy 1.6.4 support, safety, corrected statements</summary>
+
+- Supports `agy login`, `agy logout`, sign-in status and account usage. With an older `agy` the previous behaviour stays.
+- Backs up PATH and the PowerShell startup files before installing, and names `agy` aliases that may be removed.
+- Fixes another user's `agy` being counted as "running", and a developer encoding tool that could overwrite files.
+- On uninstall, if the program file cannot be deleted (it may be in use), the conversation history and settings are kept too.
+- Updates the statements to the terms and FAQ as of 2026-12-25, and to the fact that the repository is public.
+
+</details>
 
 <details>
 <summary>0.9.0-⑤ Documents: HTML READMEs, law and commercial use</summary>
@@ -680,10 +694,11 @@ menu.ps1 (Korean menu + functions)
 
 ### What the kit protects
 
-- It **never asks for, reads or stores** sign-in tokens, API keys or passwords. It only checks **whether** `GEMINI_API_KEY` exists. Note that the official docs say setting this variable alone does not turn on API key sign-in.
+- It **never asks for, reads or stores** sign-in tokens, API keys or passwords. (Exception: the backup made before installing copies the PowerShell startup files whole, so a secret written in them is also in the copy, and it stays even after "remove as much as possible".) It only checks **whether** `GEMINI_API_KEY` exists. Note that the official docs say setting this variable alone does not turn on API key sign-in.
 - It does not ask for administrator rights.
 - It backs up the original PATH before changing it. If the backup fails, PATH is not changed.
-- It reads terminal startup files only to report the **file and line number** of an `agy` alias. It does not print the line and does not edit the file.
+- It reads terminal startup files only to report the **file and line number** of an `agy` alias. It does not print the line and the kit does not edit the file. Before installing, it copies those files to the kit folder on your PC. **The official installer can remove `agy` aliases.**
+- For sign-in status it reads **only the exit code** of `agy login --status`. The account email in that output is never shown or stored.
 
 ### Care when operating
 
@@ -701,7 +716,7 @@ menu.ps1 (Korean menu + functions)
 | AI access to files | The AI can read and change files in the work folder. Avoid broad folders and keep backups. |
 | Conversation content | What you type and file content may be sent to Google. Do not enter passwords, keys, personal data of customers or staff, or company secrets. |
 | Plugins, MCP | Code written by others may run. The MCP add menu blocks `--env`, `--header`, `-e` and `-H` written on their own or joined with `=`. **It is not a secret filter.** Other forms can pass, so do not put secrets in names, addresses or arguments. |
-| PATH backups | They contain your original PATH. Do not share them. |
+| PATH and terminal settings backups | They contain your original PATH and PowerShell startup files (including any secrets in them). Do not share them. |
 | Diagnosis report | User name and home path are masked, but **it cannot promise that all personal data is removed.** Open and check it before sharing. |
 | Screenshots | Hide your email, codes, tokens and addresses (URLs) on sign-in screens before sending. |
 
@@ -753,7 +768,7 @@ The kit files have no fee. Google's plans and limits apply to `agy` and AI use. 
 
 ### Is my account safe if I use it?
 
-**That cannot be promised.** Google's terms name access to the service through third-party tools as a reason to suspend accounts. Whether this kit is covered has not been determined. Read [Terms and conditions of the service](#legal-terms), and if you are unsure, use `agy` the official way without this kit.
+**That cannot be promised.** As of 2026-12-25 the terms say that wrapping the unmodified `agy` through its supported interfaces is permitted, but Google has not checked this kit and the terms can change. Read [Terms and conditions of the service](#legal-terms), and if you are unsure, use `agy` the official way without this kit.
 
 ### Why is a folder needed? I only want to install.
 
@@ -804,7 +819,10 @@ Only the scope marked as checked has been checked.
 | PATH registry read/write | Checked on a test-only registry key |
 | `.bat` → help → exit (`cmd`, scripted input) | Checked |
 | The kit survives Ctrl+C while a program is running | Checked with a fake program only (real `agy` not verified) |
-| Command and option names of `agy` 1.5.19 | Checked from its help output |
+| Command and option names of `agy` 1.6.4 | Checked from its help output |
+| Detecting sign-in, sign-out and usage support (`agy help name`) | Checked with the real `agy` 1.6.4 |
+| Sign-in status (`agy login --status`) | Checked **once while signed in**, real `agy` 1.6.4, one PC. The signed-out case only with a fake program |
+| PATH and terminal settings backup before install | Fake environment only |
 | Start from unusual or Unicode folders and a renamed `.bat` | Automated tests (one PC, Windows 11, scripted input) |
 | Double-click from Explorer, Korean text, arrow keys | Not verified (the user checked only the double-click step, on the menu before the redesign) |
 | Esc confirmation on the first screen, discarding buffered keys | Not verified (needs a real window) |
@@ -817,6 +835,7 @@ Only the scope marked as checked has been checked.
 | Sign-in | Not verified |
 | Sign-out | Not verified |
 | Update | Not verified |
+| Account usage (`agy usage`) | Not verified |
 | Windows 10, ARM64, other Windows versions, other display languages, other PCs, network folders | Not verified |
 | Code analysis tool (lint) | Not run (tool not installed) |
 
@@ -824,7 +843,7 @@ Only the scope marked as checked has been checked.
 
 ## Law, copyright, license and commercial use
 
-> This section is **for reference only and is not legal advice.** It gives no legal guarantee. The quotes were checked on the official pages on 2026-11-29; the plain explanations are only an aid. Terms can change, and **the original text prevails.** Get a lawyer's review before using this for work, selling it or distributing it.
+> This section is **for reference only and is not legal advice.** It gives no legal guarantee. Quotes from the Additional Terms, FAQ and pricing page were checked again on 2026-12-25; the other documents (Google Terms of Service, Generative AI policy, brand guidance, official repository) were checked on 2026-11-29; the plain explanations are only an aid. Terms can change, and **the original text prevails.** Get a lawyer's review before using this for work, selling it or distributing it.
 
 ### Three different things
 
@@ -865,16 +884,20 @@ Only the scope marked as checked has been checked.
 
 ### Terms and conditions of the service
 
+Checked on 2026-12-25.
+
 | Topic | Official text (excerpt) | Plain meaning | Source |
 |---|---|---|---|
-| Third-party tools | "Using third party software, tools, or services to access the Service" … "is a breach of this Agreement." | Accessing the service with third-party tools breaches the terms | [Additional Terms, section 6](https://antigravity.google/terms/) |
-| Consequence | "Such actions may be grounds for suspension or termination of your Antigravity and/or Gemini CLI accounts." | Accounts may be suspended or closed | [Additional Terms, section 6](https://antigravity.google/terms/) |
-| Wrapping | "Wrapping agy inside third-party coding agents or applications, or automating account rotation, is not supported under consumer plans." | Consumer plans do not support wrapping `agy` in third-party tools or apps, or automating account switching | [Official FAQ](https://antigravity.google/docs/faq/) |
+| Permitted | "running the unmodified Antigravity harness through its supported interfaces … is permitted" | Using the unmodified `agy` in supported ways (wrapping it in another interface, calling it as a tool, `agy -p`, plugins and settings) is permitted | [Additional Terms](https://antigravity.google/terms/), [FAQ](https://antigravity.google/docs/faq/) |
+| Prohibited 1 | "using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software, tools, or services outside the official Antigravity runtime" | Using your sign-in data or entitlements directly outside the official program | [Additional Terms](https://antigravity.google/terms/) |
+| Prohibited 2 | "modifying or bypassing the Antigravity runtime, or repurposing the Antigravity harness to act as a raw model proxy for an external agent loop or inference backend" | Changing or bypassing the runtime, or using `agy` as a model pipe for another AI tool | [Additional Terms](https://antigravity.google/terms/) |
+| Prohibited 3 | "sharing, pooling, or reselling individual entitlements across multiple users" | Sharing or reselling one person's entitlements | [Additional Terms](https://antigravity.google/terms/) |
+| Consequence | "Violations may result in suspension of your Antigravity access with an appeal path for re-enablement. This will have no impact on your broader Google account." | Antigravity access can be suspended, with an appeal path; your wider Google account is not affected | [Additional Terms](https://antigravity.google/terms/) |
 | Age | "Antigravity is unavailable to users under 18." | Not available under 18 | [Official FAQ](https://antigravity.google/docs/faq/) |
-| Responsibility for AI actions | "You are solely responsible for: (a) the actions and tasks performed by an AI Agent" | You are responsible for what the AI does | [Additional Terms, section 4](https://antigravity.google/terms/) |
+| Responsibility for AI actions | "You are solely responsible for: (a) the actions and tasks performed by an AI Agent" | You are responsible for what the AI does | [Additional Terms](https://antigravity.google/terms/) |
 
-- The "wrapping" sentence appears **inside the answer to a question about running without a screen (`agy -p`) and automating account switching.** This kit does not use `agy -p`, does not switch accounts, and shows the conversation screen **as it is** (only the version check and `[H]` help read the output of `agy`). It does not take or reuse your sign-in data. **That does not mean it is allowed.** The kit is still a third-party program that launches `agy`, so whether it is covered is for Google to decide, and no confirmation has been obtained.
-- For using Gemini in a third-party coding agent, the FAQ recommends a **Gemini Enterprise or Google AI Studio API key.** That advice does not mean this kit is allowed.
+- This kit runs the installed `agy.exe` **as it is**, does not read or move your sign-in data, and does not switch accounts. That appears to fit the "permitted" description above, but **Google has not checked or approved this kit.**
+- The sentence this manual quoted on 2026-11-29, saying that access through third-party tools breaches the terms, was not found on either page on 2026-12-25. Terms can change, so read the original yourself.
 - Besides the Additional Terms, the [Google Terms of Service](https://policies.google.com/terms), the [Privacy Policy](https://policies.google.com/privacy) and the [Generative AI Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy) may apply. If you use it through your company or Google Cloud, the separate terms accepted by your administrator apply.
 - If you choose an AI model from a company other than Google, **that model's terms** apply too.
 
@@ -885,10 +908,10 @@ Only the scope marked as checked has been checked.
 | Situation | Assessment |
 |---|---|
 | Using, changing or distributing the kit **files** commercially | Possible if you follow Apache 2.0. Check the trademark and name issue below separately |
-| Selling the kit or putting it into a paid service | The license allows use of the files, but it **does not solve the third-party tool clause in Google's terms or the trademark rules.** Do not do it without legal review |
+| Selling the kit or putting it into a paid service | The license allows use of the files, but **the prohibited acts in Google's terms (table above) and the trademark rules must be checked separately.** Do not do it without legal review |
 | Using `agy` for work | You must follow Google's terms and your chosen plan. The pricing page has a Business plan through Google Cloud with "Access under Google Cloud Terms of Service" |
-| Using a consumer Free, Pro or Ultra plan for work | In the Additional Terms checked, **no dedicated clause allowing or banning this was found.** Do not read that as permission. Pricing page: "Google AI Pro and Ultra plans require a personal Google Account." |
-| Google Workspace accounts | FAQ: "Google Workspace plans don’t currently include Antigravity plans, higher rate limits, or AI credits" |
+| Using a consumer Free, Pro or Ultra plan for work | In the Additional Terms checked, **no dedicated clause allowing or banning this was found.** Do not read that as permission. The FAQ says business plans (Gemini Team, Google Workspace pay-as-you-go) need a work account |
+| Google Workspace accounts | FAQ: "Google Workspace subscriptions don’t include Antigravity usage, higher rate limits, or AI credits". An organization needs a Gemini Team plan or pay-as-you-go turned on by its administrator |
 | Using AI output in products or work | See "AI output" below |
 | Using it as a business or organization | The Google Terms of Service (South Korea version, effective 2026-07-30) set, for business users and organizations, **a duty to indemnify Google** and a liability limit (the greater of US$500 or 125% of fees paid in the last 12 months). An authorized person must agree. Check the version that applies to your country |
 
@@ -912,13 +935,14 @@ Only the scope marked as checked has been checked.
 - Additional Terms: "We use Interactions to evaluate, develop, and improve Google and Alphabet research, products, services and machine learning technologies." Data about your interactions is used to evaluate, develop and improve Google and Alphabet research, products, services and **machine learning technologies**.
 - Additional Terms: "Google employees and contractors may access, view, review and use Interactions."
 - You can change collection preferences in the settings screen. The original text adds: "Even when your Telemetry is toggled off, Google still uses your data to provide the service". The Additional Terms say to email `antigravity-support@google.com` to request deletion of your data.
+- The Additional Terms say that some third-party AI models require the telemetry setting to be on, and that their provider keeps the data for 30 days for safety.
 - If you use it at work or handle other people's personal data, check the laws that apply (in Korea, the Personal Information Protection Act) and company rules **first**.
 
 ### Trademarks and names
 
 - Antigravity, Google and Gemini are trademarks of their owners. Google is a trademark of Google LLC.
 - This kit does not use Google's logos and has no affiliation, certification, approval or sponsorship from Google.
-- **Known issue:** Google's [brand guidance](https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-talk-about-googles-brand/) says "Don’t incorporate Google names or product names into the name of your brand, product, business", and also says not to shorten, combine or hyphenate trademarked names. The name of this kit and its file names contain "Antigravity". **Whether to rename it must be reviewed before public distribution or commercial use.** Writing "unofficial" alone does not remove this issue.
+- **Known issue:** Google's [brand guidance](https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-talk-about-googles-brand/) says "Don’t incorporate Google names or product names into the name of your brand, product, business", and also says not to shorten, combine or hyphenate trademarked names. The name of this kit and its file names contain "Antigravity". **The repository is already public, so this issue applies now, and whether to rename it must be reviewed before commercial use or a finished release.** Writing "unofficial" alone does not remove this issue.
 
 ### Disclaimer
 

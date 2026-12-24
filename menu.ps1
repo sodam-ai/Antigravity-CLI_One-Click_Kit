@@ -4,7 +4,7 @@ $script:KitBatArgument = $KitBat
 
 #region Context
 $script:InstallCommand = 'irm https://antigravity.google/cli/install.ps1 | iex'
-$script:KitVersion = '0.9.0'
+$script:KitVersion = '0.10.0'
 $script:WindowTitle = '안티그래비티 CLI 원클릭 키트 (비공식)'
 
 function Assert-SafeRoot {

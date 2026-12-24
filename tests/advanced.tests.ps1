@@ -93,8 +93,8 @@ It 'raw agy help warns first and runs only after consent' {
 }
 It 'menu header shows the trial version' {
     $out = Get-Console { Show-MainMenu -Ctx (New-TestContext) }
-    Assert-Equal '0.9.0' $script:KitVersion
-    Assert-True ($out.Contains('0.9.0') -and $out.Contains('시험판')) $out
+    Assert-Equal '0.10.0' $script:KitVersion
+    Assert-True ($out.Contains('0.10.0') -and $out.Contains('시험판')) $out
 }
 It 'advanced labels use plain words' {
     $labels = ($script:AdvancedItems | ForEach-Object { $_.Label }) -join "`n"

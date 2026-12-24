@@ -86,8 +86,10 @@ It 'readmes carry every required section' {
 It 'readmes state the licence and commercial limits from the official pages' {
     foreach ($n in 'README.md', 'README.en.md') {
         $t = Read-Utf8Doc $n
-        foreach ($w in 'is not supported under consumer plans', 'is a breach of this Agreement', 'unavailable to users under 18', 'research, products, services and machine learning technologies','develop machine learning models', 'https://policies.google.com/terms', 'https://antigravity.google/docs/faq/', '2026-11-29') {
+        foreach ($w in 'through its supported interfaces', 'directly within third-party software', 'Violations may result in suspension', 'unavailable to users under 18', 'research, products, services and machine learning technologies','develop machine learning models', 'https://policies.google.com/terms', 'https://antigravity.google/docs/faq/', '2026-12-25') {
             Assert-True $t.Contains($w) "$n lacks $w"
         }
+        # Sentences no longer on the official pages must not be quoted as current terms.
+        foreach ($w in 'is a breach of this Agreement', 'is not supported under consumer plans') { Assert-True (-not $t.Contains($w)) "$n still quotes $w" }
     }
 }

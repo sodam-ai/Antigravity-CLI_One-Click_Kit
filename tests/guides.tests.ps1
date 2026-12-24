@@ -56,6 +56,6 @@ It 'both READMEs show the two screenshots and they are real PNG files' {
 It 'both READMEs show the trial version and the troubleshooting guide' {
     foreach ($n in 'README.md', 'README.en.md') {
         $t = Get-Guide $n
-        foreach ($w in '0.9.0', 'TROUBLESHOOT_KO.txt', 'START_HERE_KO.txt', '[H]') { Assert-True $t.Contains($w) "$n lacks $w" }
+        foreach ($w in '0.10.0', 'TROUBLESHOOT_KO.txt', 'START_HERE_KO.txt', '[H]') { Assert-True $t.Contains($w) "$n lacks $w" }
     }
 }

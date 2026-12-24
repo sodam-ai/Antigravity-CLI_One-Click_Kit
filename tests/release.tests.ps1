@@ -1,6 +1,6 @@
 ﻿$relAllow = 'Antigravity-CLI_One-Click_Kit.bat', 'menu.ps1', 'START_HERE_KO.txt', 'TROUBLESHOOT_KO.txt', 'COMMANDS_KO.txt',
     'README.md', 'README.en.md', 'README.html', 'README.en.html', 'LICENSE', 'NOTICE'
-$relZipName = 'Antigravity-CLI-One-Click_Kit-0.9.0.zip'
+$relZipName = 'Antigravity-CLI-One-Click_Kit-0.10.0.zip'
 
 function Invoke-Build([string]$Repo, [string]$Out) {
     $null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools\Build-Release.ps1') -OutDir $Out

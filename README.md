@@ -2,7 +2,7 @@
 
 Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실행하고, 관리하도록 돕는 **한국어 메뉴**입니다.
 
-**한국어** · [English](./README.en.md) · 버전 **0.9.0 (시험판)** · 문서 기준일 2026-11-29
+**한국어** · [English](./README.en.md) · 버전 **0.10.0 (시험판)** · 문서 기준일 2026-12-25
 
 한 장짜리 안내: [START_HERE_KO.txt](./START_HERE_KO.txt) · 막혔을 때: [TROUBLESHOOT_KO.txt](./TROUBLESHOOT_KO.txt) · `agy` 화면에서 쓰는 말: [COMMANDS_KO.txt](./COMMANDS_KO.txt)
 
@@ -13,7 +13,7 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 ## 쓰기 전에 꼭 읽어 주세요
 
 > 1. 이 키트는 **비공식**입니다. Google이 만들지 않았고, 제휴·보증·후원 관계가 없습니다.
-> 2. **약관 위험이 있습니다.** Google의 약관은 제3자 도구로 서비스에 접근하는 것을 위반으로 보고, 계정이 정지될 수 있다고 적고 있습니다. 공식 FAQ에는 `agy`를 다른 프로그램으로 감싸는 방식은 개인 요금제에서 지원하지 않는다는 문장도 있습니다. 이 키트가 거기에 해당하는지는 **판단되지 않았고, 허용 확인도 받지 않았습니다.** 먼저 [약관과 서비스 이용 조건](#legal-terms)을 읽으세요.
+> 2. **약관을 어기면 Antigravity 이용이 정지될 수 있습니다.** 2026-12-25에 확인한 Google의 추가 약관과 FAQ는, 변형하지 않은 `agy`를 지원되는 방식으로 감싸 쓰는 것은 **허용**한다고 적고 있습니다. 로그인 정보(OAuth 토큰)를 다른 프로그램에서 직접 쓰기, `agy` 실행 환경 변형·우회, 이용 권한 공유·재판매는 **금지**입니다. 이 키트는 설치된 `agy`를 그대로 실행하지만 **Google의 확인을 받은 것은 아닙니다.** [약관과 서비스 이용 조건](#legal-terms)을 읽으세요.
 > 3. **만 18세 미만은 Antigravity를 쓸 수 없습니다**(Google 공식 FAQ).
 > 4. **실제 설치, 로그인, 로그아웃, 업데이트는 미검증**입니다. 실제 제거는 이전 버전으로 1번만 확인했습니다. [검증 상태](#verify)를 보세요.
 > 5. AI는 **고른 폴더의 파일을 읽고 바꿀 수 있습니다.** 중요한 파일은 먼저 다른 곳에 복사해 두세요.
@@ -99,16 +99,16 @@ Windows에서 **번호만 눌러** Antigravity CLI(`agy`)를 설치하고, 실�
 
 ## 다운로드 방법
 
-**지금 상태(2026-11-29):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **비공개**입니다. 0.9.0 시험판은 이 저장소의 Releases에 `v0.9.0`(**pre-release**, 시험판 표시)으로 올립니다. **저장소를 볼 권한이 있는 사람만** 받을 수 있고, 권한이 없으면 만든 사람에게서 받습니다. **공개 배포는 하지 않았습니다.**
+**지금 상태(2026-12-25):** GitHub 저장소 `sodam-ai/Antigravity-CLI_One-Click_Kit`은 **공개**입니다. 0.10.0 시험판은 이 저장소의 Releases에 `v0.10.0`(**pre-release**, 시험판 표시)으로 올립니다. 누구나 받을 수 있지만 **정식판이 아닌 시험판**이며, [검증 상태](#verify)의 미검증 항목이 남아 있습니다.
 
-**받는 순서 (권한이 있는 경우)**
+**받는 순서**
 
-1. 인터넷 브라우저에서 GitHub에 로그인하고 저장소 페이지를 엽니다.
-2. **Releases**를 누르고 `v0.9.0`을 찾습니다.
+1. 인터넷 브라우저에서 `https://github.com/sodam-ai/Antigravity-CLI_One-Click_Kit` 페이지를 엽니다.
+2. **Releases**를 누르고 `v0.10.0`을 찾습니다.
 3. **Assets** 목록에서 아래 두 파일을 받습니다.
 
-- `Antigravity-CLI-One-Click_Kit-0.9.0.zip` (프로그램 묶음)
-- `Antigravity-CLI-One-Click_Kit-0.9.0.zip.sha256` (파일이 바뀌지 않았는지 확인하는 값)
+- `Antigravity-CLI-One-Click_Kit-0.10.0.zip` (프로그램 묶음)
+- `Antigravity-CLI-One-Click_Kit-0.10.0.zip.sha256` (파일이 바뀌지 않았는지 확인하는 값)
 
 Assets에 함께 보이는 **"Source code"** 파일과 저장소의 "Download ZIP" 단추는 개발용 파일까지 섞이므로 쓰지 마세요. **출처를 모르는 곳에서 받은 파일은 실행하지 마세요.**
 
@@ -119,7 +119,7 @@ Assets에 함께 보이는 **"Source code"** 파일과 저장소의 "Download ZI
 3. 아래 명령을 입력하고 Enter를 누릅니다.
 
 ```
-certutil -hashfile Antigravity-CLI-One-Click_Kit-0.9.0.zip SHA256
+certutil -hashfile Antigravity-CLI-One-Click_Kit-0.10.0.zip SHA256
 ```
 
 4. 화면 둘째 줄의 **64글자 값**이, `.sha256` 파일(메모장으로 열기)에서 파일 이름 **앞에** 있는 값과 **같아야** 합니다. 다르면 실행하지 말고 다시 받으세요.
@@ -144,7 +144,7 @@ certutil -hashfile Antigravity-CLI-One-Click_Kit-0.9.0.zip SHA256
 
 1. `.bat` 파일을 **더블클릭**합니다. "알 수 없는 게시자" 같은 경고가 보일 수 있습니다. 받은 곳을 믿을 수 있고 파일을 확인했을 때만 실행하세요. 회사 PC라면 담당자에게 먼저 물어보세요.
 2. 첫 화면의 **`[1] 설치하기`** 를 누릅니다. (Enter만 눌러도 됩니다. 도움말에서는 `[1] 설치하기(처음 설정)`이라고 부릅니다.)
-3. 키트가 실행할 공식 명령, 바뀌는 것, 약관 주소를 보여 줍니다. 읽고 동의하면 `Y`를 입력합니다. 다른 글자나 Enter는 취소입니다.
+3. 키트가 실행할 공식 명령, 바뀌는 것(지워질 수 있는 `agy` 별칭 포함), 나이 제한, 약관 주소를 보여 줍니다. 읽고 동의하면 `Y`를 입력합니다. 다른 글자나 Enter는 취소입니다. 설치를 시작하기 전에 PATH와 PowerShell 시작 설정 파일을 `%LOCALAPPDATA%\AgyOneClickKit`에 백업합니다.
 4. 영어로 된 공식 설치 메시지가 나옵니다. **끝날 때까지 창을 닫거나 Ctrl+C를 누르지 마세요.**
 5. 키트가 설치된 파일과 버전을 직접 확인해 한글로 결과를 알려 줍니다.
 6. 이어서 **로그인 → 바탕화면 바로가기 → 바로 시작**을 차례로 물어봅니다. 각각 `Y`를 입력할 때만 진행하며, 중간에 그만둬도 됩니다.
@@ -192,9 +192,10 @@ irm https://antigravity.google/cli/install.ps1 | iex
 아래는 실제 메뉴 코드를 시험용 가짜 환경에서 실행해 옮긴 글입니다. 버전 숫자와 폴더는 PC마다 다릅니다. 실제 창의 색과 모양은 다를 수 있습니다.
 
 ```
-안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
-상태: 설치됨 · 버전 1.5.19    추천: 1번
+안티그래비티 CLI 원클릭 키트 (비공식) · 0.10.0 시험판
+상태: 설치됨 · 버전 1.6.4    추천: 1번
 시작 폴더: 문서\AntigravityWork (시작하면 자동 생성)
+로그인: 됨
 ─────────────────────────────
 [ 시작하기 ]
   [1] 바로 시작        위 폴더에서 AI 와 새 대화 (Enter)
@@ -202,7 +203,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
   [3] 폴더 바꿔 시작   폴더를 고른 뒤 시작
 [ 계정 ]
   [4] 로그인           Google 계정으로 로그인
-  [5] 로그아웃         로그아웃 방법 안내
+  [5] 로그아웃         저장된 로그인 지우기
 [ 관리 ]
   [6] 업데이트         새 버전으로 바꾸기
   [7] 문제 진단        문제 찾기와 간단한 복구
@@ -216,7 +217,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 ### 첫 화면 (설치 전)
 
 ```
-안티그래비티 CLI 원클릭 키트 (비공식) · 0.9.0 시험판
+안티그래비티 CLI 원클릭 키트 (비공식) · 0.10.0 시험판
 상태: 설치 안 됨    추천: 1번
 ─────────────────────────────
 [ 처음 설정 ]
@@ -255,8 +256,8 @@ irm https://antigravity.google/cli/install.ps1 | iex
 | 1 | 바로 시작 | 시작 폴더에서 새 대화. 설치 전에는 `설치하기(처음 설정)` |
 | 2 | 이어서 하기 | 같은 폴더의 마지막 대화를 이어서 |
 | 3 | 폴더 바꿔 시작 | 폴더를 고른 뒤 새 대화, 이어서, 대화 ID로 열기 중 선택 |
-| 4 | 로그인 | 키트 전용 빈 폴더(`%LOCALAPPDATA%\AgyOneClickKit\login-folder`)에서 `agy`를 켜 Google 로그인 |
-| 5 | 로그아웃 | 같은 폴더에서 `agy`를 열고, 안내대로 `/logout` 다음 `/exit`를 직접 입력. 성공 여부는 키트가 확인할 수 없고, API 키 방식에서는 `/logout`이 효과가 없을 수 있음 |
+| 4 | 로그인 | `agy login`을 실행하고 로그인됐는지 확인. 브라우저가 안 열리면 주소 복사 방식(`--no-browser`)으로 다시 시도. 로그인 명령이 없는 옛 `agy`는 키트 전용 빈 폴더(`%LOCALAPPDATA%\AgyOneClickKit\login-folder`)에서 `agy`를 켜 Google 로그인 |
+| 5 | 로그아웃 | 확인을 받고 `agy logout`을 실행한 뒤 로그아웃됐는지 확인. **이 Windows 계정의 다른 `agy` 작업도 로그아웃됩니다.** 옛 `agy`는 화면을 열고 `/logout`, `/exit`를 직접 입력(결과는 키트가 확인 못 함) |
 | 6 | 업데이트 | `agy update` 실행 |
 | 7 | 문제 진단 | 설치 상태를 점검하고, 동의하면 복구하고, 결과 파일을 저장 |
 | 8 | 도움말 | 사용 순서, 쉬운 말 풀이, `agy` 화면 쪽지 |
@@ -274,6 +275,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 | 4 | 설치한 플러그인 | `agy plugin list` |
 | 5 | 외부 도구 연결(MCP) 목록 | `agy mcp list` |
 | 6 | 저장된 대화와 용량 | `agy conversations list` |
+| U | 사용량(계정 한도) 보기 (`agy`가 지원할 때만 보임) | `agy usage` |
 | 7 | 플러그인 검사 | `agy plugin validate 대상` |
 | 8, 9 | 플러그인 설치, 삭제 | `agy plugin install 이름`, `agy plugin uninstall 이름` |
 | E, D | 플러그인 켜기, 끄기 | `agy plugin enable 이름`, `agy plugin disable 이름` |
@@ -281,7 +283,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 | M | 외부 도구 연결(MCP) 추가 | `agy mcp add 이름 -- 명령 인자` |
 | R, N, F | MCP 삭제, 켜기, 끄기 | `agy mcp remove 이름`, `agy mcp enable 이름`, `agy mcp disable 이름` |
 | S | 바탕화면 바로가기 | 만들기, 지우기, 옛 바로가기 고치기 |
-| H | `[H]` `agy` 원문 도움말 | `agy --help`에 키트가 한글 설명을 붙여 보여 줌 (1.5.19 기준) |
+| H | `[H]` `agy` 원문 도움말 | `agy --help`에 키트가 한글 설명을 붙여 보여 줌 (1.6.4 기준) |
 | 0 | 이전 메뉴 | 첫 화면으로 |
 
 - 무언가를 **바꾸는** 항목(8, 9, E, D, I, M, R, N, F)은 실행할 명령을 보여 주고 `Y`를 받아야 실행합니다.
@@ -301,7 +303,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 ### `agy` 화면 사용
 
-`agy` 화면은 **영어**입니다. 키트는 그 화면을 번역하지 않고, 열기 직전에 한글 쪽지를 보여 줍니다. 바로 시작·이어서·폴더 바꿔 시작에서는 처음 한 번만, 로그인·로그아웃에서는 매번 Enter를 기다립니다(`0`은 취소). 평소 말로 원하는 일을 적으면 됩니다. 처음에는 이렇게 부탁해 보세요.
+`agy` 화면은 **영어**입니다. 키트는 그 화면을 번역하지 않고, 열기 직전에 한글 쪽지를 보여 줍니다. 바로 시작·이어서·폴더 바꿔 시작에서는 처음 한 번만, 로그인에서는 매번 Enter를 기다립니다(`0`은 취소). 평소 말로 원하는 일을 적으면 됩니다. 처음에는 이렇게 부탁해 보세요.
 
 - 이 폴더에 어떤 파일이 있는지 쉽게 설명해 줘.
 - 파일은 바꾸지 말고, 이 문서를 세 줄로 요약해 줘.
@@ -355,7 +357,7 @@ AI가 파일을 바꾸거나 명령을 실행해도 되는지 물으면, **이�
 
 | 환경 변수 | 누가 쓰나 | 설명 |
 |---|---|---|
-| `GEMINI_API_KEY` | 키트는 **있는지만** 확인 | 값은 읽어 표시하거나 저장하지 않습니다. 설정돼 있으면 로그인·로그아웃·진단에서 알려 줍니다. |
+| `GEMINI_API_KEY` | 키트는 **있는지만** 확인 | 값은 읽어 표시하거나 저장하지 않습니다. 설정돼 있으면 로그인·로그아웃·진단에서 알려 주고, 첫 화면에서 로그인을 추천하지 않습니다. |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` | `agy` (키트는 쓰지 않음) | 공식 문제 해결 문서에 따르면 `true`로 설정하면 `agy`의 자동 업데이트가 꺼집니다. 이 키트의 `[6]`과는 별개입니다. |
 | `LOCALAPPDATA`, `USERPROFILE`, `Path`, `SystemRoot`, `ProgramFiles`, `ProgramData`, `PROCESSOR_ARCHITECTURE` | 키트가 읽음 | Windows가 자동으로 만드는 값입니다. 사용자가 설정할 필요가 없습니다. |
 
@@ -394,7 +396,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### 배포하는 방법
 
-**공개 배포는 하지 않습니다.** 비공개 저장소의 시험판 Release `v0.9.0`만 둡니다. 공개 배포하려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
+저장소와 시험판(pre-release) Release는 **공개**되어 있습니다. 정식판을 내려면 [검증 상태](#verify)의 미검증 항목과 [상표와 이름](#legal) 문제를 먼저 정리해야 합니다. 고친 내용을 배포할 때의 순서는 아래와 같습니다.
 
 1. 작업용 branch에서 고치고 commit합니다. `main`에 바로 올리지 않습니다.
 2. 테스트와 빌드를 합니다.
@@ -433,7 +435,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ### 순서
 
-1. 로그아웃도 원하면 **먼저 `[5]`** 를 합니다. **제거는 로그아웃이 아닙니다.**
+1. 로그아웃도 원하면 **먼저 `[5]`** 를 합니다(`agy`가 실행되는 상태에서만 됩니다). **제거는 로그아웃이 아닙니다.**
 2. `agy` 창을 모두 닫고 `[9]`를 누릅니다.
 3. `1`(프로그램만, 기본) 또는 `2`(최대한 지우기)를 고릅니다.
 4. 지울 것과 남길 것 목록을 **읽습니다.**
@@ -453,7 +455,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 | 사용자 PATH의 `agy\bin` 항목 | 그 항목만 삭제 | 그 항목만 삭제 |
 | 이 키트의 바탕화면 바로가기 (이름·위치가 바뀌어 대상이 사라진 것 포함, 분리된 드라이브를 가리키는 것은 제외. 다른 폴더에 남아 있는 키트를 가리키면 남김) | 삭제 | 삭제 |
 | `.gemini\antigravity-cli` (대화 기록·설정) | 남김 | **삭제** |
-| 이 키트의 기록 | 남김 | 삭제 (PATH 백업은 남김) |
+| 이 키트의 기록 | 남김 | 삭제 (PATH·터미널 설정 백업은 남김) |
 | `.gemini`의 나머지, 공유 설정(config), 다른 제품의 자료 | 남김 | 남김 |
 | Windows 자격 증명 관리자의 로그인 항목 | 건드리지 않음 | 건드리지 않음 |
 | 설치 때 바뀐 터미널 시작 설정 | 되돌리지 않음 | 되돌리지 않음 |
@@ -467,17 +469,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 | 남는 것 | 필요하면 직접 할 일 |
 |---|---|
 | 로그인 정보 | 제거 전에 `[5]` 로그아웃. 남은 항목은 Windows 검색에서 "자격 증명 관리자"를 열어 확인 (확실히 아는 항목만 지우세요) |
-| 터미널 시작 설정 | `[7]` 진단이 `agy` 별칭이 있는 파일과 줄 번호를 알려 줌 (진단은 제거 전에도 가능) |
-| PATH 백업 | `%LOCALAPPDATA%\AgyOneClickKit\path-backup` |
+| 터미널 시작 설정 | 설치 전 백업(`%LOCALAPPDATA%\AgyOneClickKit\profile-backup`)과 지금 파일을 비교해 직접 되돌리기. `[7]` 진단은 `agy` 별칭을 **정의한** 파일과 줄 번호만 알려 줍니다 |
+| 백업 | `%LOCALAPPDATA%\AgyOneClickKit\path-backup`, `profile-backup` |
 | 내 작업 폴더 `문서\AntigravityWork` | **내 파일이 있을 수 있어** 키트는 지우지 않음. 확인 후 직접 정리 |
 | 진단 결과 파일 | 문서 폴더의 `agy-diagnose-날짜-시간.txt` |
 | 키트 폴더 자체 | 쓰지 않게 되면 직접 삭제 |
 
 ### 지우지 않는 안전 규칙
 
-- `agy`가 실행 중이면 지우지 않고, 프로그램을 강제로 끄지 않습니다.
+- `agy`가 실행 중이면 지우지 않고, 프로그램을 강제로 끄지 않습니다. 다른 Windows 로그인 세션의 다른 사용자 `agy`는 세지 않습니다.
 - 키트에 미리 정해 둔 목록 밖의 것은 지우지 않습니다.
 - 바로가기식 연결 폴더(junction, symlink)는 따라 들어가지 않습니다.
+- 프로그램 파일 `agy.exe`를 지우지 못하면(사용 중일 수 있음) 대화 기록·설정도 지우지 않습니다.
 - 다른 방법(예: `winget`)으로 설치한 `agy`는 지우지 않습니다.
 
 ### 재설치
@@ -488,7 +491,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Build-Release.ps1
 
 ## 업데이트 내용 요약
 
-공개 배포한 버전은 아직 없습니다. 아래는 **0.9.0 시험판**을 만드는 동안의 변경입니다(모두 2026-11-29 저장 기록 기준). 제목을 누르면 펼쳐집니다.
+아직 **정식판**은 없습니다. 아래는 시험판의 변경입니다. 제목을 누르면 펼쳐집니다.
+
+<details>
+<summary>0.10.0 (2026-12-25) agy 1.6.4 맞춤, 안전장치, 설명 바로잡기</summary>
+
+- `agy login`·`agy logout`·로그인 상태 표시·사용량 보기를 지원합니다. 옛 `agy`에서는 이전 방식이 그대로 동작합니다.
+- 설치 전에 PATH와 PowerShell 시작 설정을 백업하고, 지워질 수 있는 `agy` 별칭을 알려 줍니다.
+- 다른 사용자의 `agy`를 "실행 중"으로 보던 것과, 개발용 인코딩 도구가 파일을 덮어쓰던 결함을 고쳤습니다.
+- 제거할 때 프로그램 파일을 지우지 못하면(사용 중일 수 있음) 대화 기록·설정도 남깁니다.
+- 2026-12-25 기준 약관·FAQ에 맞춰 설명을 고치고, 저장소가 공개라는 사실을 반영했습니다.
+
+</details>
 
 <details>
 <summary>0.9.0-⑤ 문서 정리: HTML 문서, 법률·상업적 이용 설명</summary>
@@ -679,10 +693,11 @@ menu.ps1 (한글 메뉴 + 기능)
 
 ### 키트가 지키는 것
 
-- 로그인 토큰, API 키, 비밀번호를 **입력받거나 읽거나 저장하지 않습니다.** `GEMINI_API_KEY`는 **있는지만** 확인합니다. 참고로 공식 문서는 이 환경 변수를 설정하는 것만으로는 API 키 방식이 켜지지 않는다고 설명합니다.
+- 로그인 토큰, API 키, 비밀번호를 **입력받거나 읽거나 저장하지 않습니다.** (예외: 설치 전 백업은 PowerShell 설정 파일을 통째로 복사하므로, 그 파일에 적어 둔 비밀 값은 복사본에도 남고 "최대한 지우기" 뒤에도 남습니다.) `GEMINI_API_KEY`는 **있는지만** 확인합니다. 참고로 공식 문서는 이 환경 변수를 설정하는 것만으로는 API 키 방식이 켜지지 않는다고 설명합니다.
 - 관리자 권한을 요청하지 않습니다.
 - PATH를 바꾸기 전에 원본을 백업합니다. 백업하지 못하면 PATH를 바꾸지 않습니다.
-- 터미널 시작 설정은 읽어서 `agy` 별칭의 **파일과 줄 번호만** 알려 주고, 그 줄의 내용은 출력하지 않으며, 파일을 고치지 않습니다.
+- 터미널 시작 설정은 읽어서 `agy` 별칭의 **파일과 줄 번호만** 알려 주고, 그 줄의 내용은 출력하지 않으며, 키트는 파일을 고치지 않습니다. 설치 전에는 그 파일을 내 PC의 키트 폴더에 복사해 둡니다. **공식 설치 프로그램은 `agy` 별칭을 지울 수 있습니다.**
+- 로그인 상태는 `agy login --status`의 **결과 코드만** 봅니다. 그 출력에 있는 계정 이메일은 표시하거나 저장하지 않습니다.
 
 ### 운영할 때 주의할 점
 
@@ -700,7 +715,7 @@ menu.ps1 (한글 메뉴 + 기능)
 | AI의 파일 접근 | AI가 작업 폴더의 파일을 읽고 바꿀 수 있습니다. 넓은 폴더를 피하고 백업하세요. |
 | 대화 내용 | 입력한 글과 파일 내용이 Google로 전달될 수 있습니다. 비밀번호, 키, 고객·직원의 개인정보, 회사 비밀은 넣지 마세요. |
 | 플러그인, MCP | 다른 사람이 만든 코드가 실행될 수 있습니다. MCP 추가 메뉴는 `--env`, `--header`, `-e`, `-H`를 따로 쓰거나 `=`로 붙인 형태를 막습니다. **비밀 값을 걸러 주는 검사는 아닙니다.** 다른 형태는 통과할 수 있으니 이름·주소·인자에 비밀 값을 넣지 마세요. |
-| PATH 백업 | 원래 PATH가 그대로 들어 있습니다. 공유하지 마세요. |
+| PATH·터미널 설정 백업 | 원래 PATH와 PowerShell 설정 파일이 그대로 들어 있습니다(비밀 값이 있었다면 그것도). 공유하지 마세요. |
 | 진단 결과 파일 | 사용자 이름과 홈 경로를 가리지만 **모든 개인정보를 보장하지 않습니다.** 공유하기 전에 직접 열어 확인하세요. |
 | 화면 캡처 | 로그인 화면의 이메일, 인증 코드, 토큰, 주소(URL)는 가리고 보내세요. |
 
@@ -752,7 +767,7 @@ menu.ps1 (한글 메뉴 + 기능)
 
 ### 써도 계정이 안전한가요?
 
-**보장할 수 없습니다.** Google 약관은 제3자 도구로 서비스에 접근하는 행위를 계정 정지 사유로 들고 있습니다. 이 키트가 해당하는지는 판단되지 않았습니다. [약관과 서비스 이용 조건](#legal-terms)을 읽고, 불안하면 키트 없이 공식 방법으로 `agy`를 쓰세요.
+**보장할 수는 없습니다.** 2026-12-25 기준 약관은 변형하지 않은 `agy`를 지원되는 방식으로 감싸 쓰는 것을 허용한다고 적고 있지만, Google이 이 키트를 확인한 것은 아니고 약관은 바뀔 수 있습니다. [약관과 서비스 이용 조건](#legal-terms)을 읽고, 불안하면 키트 없이 공식 방법으로 `agy`를 쓰세요.
 
 ### 폴더는 왜 필요한가요? 설치만 하고 싶어요.
 
@@ -803,7 +818,10 @@ menu.ps1 (한글 메뉴 + 기능)
 | PATH 레지스트리 읽기·쓰기 | 시험 전용 키에서만 확인 |
 | `.bat` 실행 → 도움말 → 종료 (`cmd`, 입력 자동 전달) | 확인 |
 | 실행 중 Ctrl+C를 눌러도 키트가 유지됨 | 가짜 프로그램으로만 확인 (실제 `agy`는 미검증) |
-| `agy` 1.5.19의 명령·옵션 이름 | 도움말 출력으로 확인 |
+| `agy` 1.6.4의 명령·옵션 이름 | 도움말 출력으로 확인 |
+| 로그인·로그아웃·사용량 지원 여부 확인(`agy help 이름`) | 실제 `agy` 1.6.4로 확인 |
+| 로그인 상태 확인(`agy login --status`) | 실제 `agy` 1.6.4, PC 1대, **로그인된 상태에서 1번** 확인. 로그아웃 상태는 가짜 프로그램으로만 |
+| 설치 전 PATH·터미널 설정 백업 | 가짜 환경에서만 시험 |
 | 특수문자·유니코드 폴더, 이름을 바꾼 `.bat`로 시작 | 자동 시험 (PC 1대, Windows 11, 입력 자동 전달) |
 | 탐색기 더블클릭, 한글 표시, 화살표 조작 | 미검증 (개편 전 메뉴의 더블클릭 1단계만 사용자가 확인) |
 | 첫 화면의 Esc 확인, 미리 눌린 키 버리기 | 미검증 (실제 창에서 확인 필요) |
@@ -816,6 +834,7 @@ menu.ps1 (한글 메뉴 + 기능)
 | 로그인 | 미검증 |
 | 로그아웃 | 미검증 |
 | 업데이트 | 미검증 |
+| 사용량 보기(`agy usage`) | 미검증 |
 | Windows 10, ARM64, 다른 Windows 버전, 다른 언어의 Windows, 다른 PC, 네트워크 폴더 | 미검증 |
 | 코드 검사 도구(lint) | 실행하지 않음 (도구 미설치) |
 
@@ -823,7 +842,7 @@ menu.ps1 (한글 메뉴 + 기능)
 
 ## 법률 · 저작권 · 라이선스 · 상업적 이용
 
-> 이 부분은 **참고용 정보이며 법률 자문이 아닙니다.** 법적 효력을 보장하지 않습니다. 영어 원문은 2026-11-29에 공식 페이지에서 확인한 것이고, 한국어 설명은 이해를 돕는 풀이입니다. 약관은 바뀔 수 있으며 **원문이 우선**합니다. 업무·판매·배포에 쓰기 전에는 변호사의 확인을 받으세요.
+> 이 부분은 **참고용 정보이며 법률 자문이 아닙니다.** 법적 효력을 보장하지 않습니다. 영어 원문 중 추가 약관·FAQ·요금 페이지의 것은 2026-12-25에 다시 확인했고, 그 밖의 문서(Google 서비스 약관, 생성형 AI 정책, 브랜드 안내, 공식 저장소)는 2026-11-29에 확인한 것입니다. 한국어 설명은 이해를 돕는 풀이입니다. 약관은 바뀔 수 있으며 **원문이 우선**합니다. 업무·판매·배포에 쓰기 전에는 변호사의 확인을 받으세요.
 
 ### 서로 다른 세 가지
 
@@ -864,16 +883,20 @@ menu.ps1 (한글 메뉴 + 기능)
 
 ### 약관과 서비스 이용 조건
 
+2026-12-25에 확인한 내용입니다.
+
 | 주제 | 공식 영어 원문 (발췌) | 쉬운 풀이 | 출처 |
 |---|---|---|---|
-| 제3자 도구 | "Using third party software, tools, or services to access the Service" … "is a breach of this Agreement." | 제3자 도구로 서비스에 접근하면 약관 위반 | [추가 약관 6항](https://antigravity.google/terms/) |
-| 제재 | "Such actions may be grounds for suspension or termination of your Antigravity and/or Gemini CLI accounts." | 계정이 정지·해지될 수 있음 | [추가 약관 6항](https://antigravity.google/terms/) |
-| 감싸는 방식 | "Wrapping agy inside third-party coding agents or applications, or automating account rotation, is not supported under consumer plans." | `agy`를 제3자 도구나 앱 안에 감싸는 것, 계정 돌려쓰기 자동화는 개인 요금제에서 지원하지 않음 | [공식 FAQ](https://antigravity.google/docs/faq/) |
+| 허용 | "running the unmodified Antigravity harness through its supported interfaces … is permitted" | 변형하지 않은 `agy`를 지원되는 방식(다른 화면으로 감싸기, 도구로 부르기, `agy -p`, 플러그인·설정 확장)으로 쓰는 것은 허용 | [추가 약관](https://antigravity.google/terms/), [FAQ](https://antigravity.google/docs/faq/) |
+| 금지 ① | "using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software, tools, or services outside the official Antigravity runtime" | 로그인 정보·이용 권한을 공식 프로그램 밖에서 직접 쓰기 | [추가 약관](https://antigravity.google/terms/) |
+| 금지 ② | "modifying or bypassing the Antigravity runtime, or repurposing the Antigravity harness to act as a raw model proxy for an external agent loop or inference backend" | 실행 환경을 바꾸거나 우회하기, `agy`를 다른 AI 도구의 모델 통로로 쓰기 | [추가 약관](https://antigravity.google/terms/) |
+| 금지 ③ | "sharing, pooling, or reselling individual entitlements across multiple users" | 개인 이용 권한을 여러 사람이 나눠 쓰거나 되팔기 | [추가 약관](https://antigravity.google/terms/) |
+| 제재 | "Violations may result in suspension of your Antigravity access with an appeal path for re-enablement. This will have no impact on your broader Google account." | 위반하면 Antigravity 이용이 정지될 수 있고 이의 신청 가능. Google 계정 전체에는 영향 없음 | [추가 약관](https://antigravity.google/terms/) |
 | 나이 | "Antigravity is unavailable to users under 18." | 만 18세 미만은 이용 불가 | [공식 FAQ](https://antigravity.google/docs/faq/) |
-| AI의 행동 책임 | "You are solely responsible for: (a) the actions and tasks performed by an AI Agent" | AI가 한 행동의 책임은 사용자에게 있음 | [추가 약관 4항](https://antigravity.google/terms/) |
+| AI의 행동 책임 | "You are solely responsible for: (a) the actions and tasks performed by an AI Agent" | AI가 한 행동의 책임은 사용자에게 있음 | [추가 약관](https://antigravity.google/terms/) |
 
-- FAQ의 "감싸는 방식" 문장은 **화면 없는 실행 방식(`agy -p`)과 계정 전환 자동화에 대한 질문의 답** 안에 있습니다. 이 키트는 `agy -p`를 사용하지 않고 계정을 바꾸지 않으며, 대화 화면은 **원래 그대로** 보여 줍니다(버전 확인과 `[H]` 도움말만 `agy`의 출력을 읽어서 씁니다). 로그인 정보를 가져가거나 대신 쓰지도 않습니다. **그렇다고 허용된다는 뜻은 아닙니다.** 이 키트도 `agy`를 실행하는 제3자 프로그램이므로, 해당 여부는 Google의 판단에 달려 있고 확인받지 않았습니다.
-- FAQ는 제3자 코딩 도구에서 Gemini를 쓰려면 **Gemini Enterprise 또는 Google AI Studio API 키**를 권장한다고 안내합니다. 이 안내가 이 키트의 사용을 허용한다는 뜻은 아닙니다.
+- 이 키트는 설치된 `agy.exe`를 **그대로** 실행하고, 로그인 정보를 읽거나 옮기지 않으며, 계정을 바꾸지 않습니다. 위의 "허용" 설명에 해당한다고 볼 수 있지만, **Google이 이 키트를 확인하거나 승인한 것은 아닙니다.**
+- 이 설명서가 2026-11-29에 인용했던 "제3자 도구로 접근하면 약관 위반"이라는 문장은 2026-12-25에 두 페이지에서 찾지 못했습니다. 약관은 바뀔 수 있으므로 원문을 직접 확인하세요.
 - 추가 약관 외에 [Google 서비스 약관](https://policies.google.com/terms), [개인정보처리방침](https://policies.google.com/privacy), [생성형 AI 금지 사용 정책](https://policies.google.com/terms/generative-ai/use-policy)이 함께 적용될 수 있습니다. 회사·Google Cloud를 통해 쓰면 관리자가 동의한 별도 약관이 적용됩니다.
 - Google 이외 회사의 AI 모델을 고르면 **그 모델의 약관**도 적용됩니다.
 
@@ -884,10 +907,10 @@ menu.ps1 (한글 메뉴 + 기능)
 | 상황 | 판단 |
 |---|---|
 | 키트 **파일**을 상업적으로 사용·수정·배포 | Apache 2.0 조건을 지키면 가능. 단, 아래 상표와 이름 문제를 따로 확인 |
-| 키트를 유료로 판매하거나 서비스에 넣기 | 라이선스상 파일 이용은 가능하지만, **Google 약관의 제3자 도구 조항과 상표 규칙은 해결되지 않음.** 법률 확인 없이 하지 마세요 |
+| 키트를 유료로 판매하거나 서비스에 넣기 | 라이선스상 파일 이용은 가능하지만, **Google 약관의 금지 행위(위 표)와 상표 규칙을 따로 확인해야 함.** 법률 확인 없이 하지 마세요 |
 | `agy`를 업무에 사용 | Google 약관과 선택한 요금제에 따라야 함. 요금 페이지에는 Google Cloud를 통한 Business 요금제가 있으며 "Access under Google Cloud Terms of Service"라고 적혀 있음 |
-| 개인용 무료·Pro·Ultra로 업무 사용 | 확인한 추가 약관에서 이를 허용하거나 금지하는 **전용 조항은 찾지 못함.** 허용된다고 해석하지 마세요. 요금 페이지: "Google AI Pro and Ultra plans require a personal Google Account." |
-| Google Workspace 계정 | FAQ: "Google Workspace plans don’t currently include Antigravity plans, higher rate limits, or AI credits" |
+| 개인용 무료·Pro·Ultra로 업무 사용 | 확인한 추가 약관에서 이를 허용하거나 금지하는 **전용 조항은 찾지 못함.** 허용된다고 해석하지 마세요. FAQ는 업무용 요금제(Gemini Team, Google Workspace 종량제)에는 업무용 계정이 필요하다고 안내합니다 |
+| Google Workspace 계정 | FAQ: "Google Workspace subscriptions don’t include Antigravity usage, higher rate limits, or AI credits". 조직이 쓰려면 Gemini Team 요금제나 종량제를 관리자가 켜야 합니다 |
 | AI 결과물을 상품·작업에 사용 | 아래 "AI 결과물" 참고 |
 | 사업자·조직으로 이용 | Google 서비스 약관(한국 버전, 2026-07-30 시행)은 업무용 사용자·조직에 **Google을 면책·보상할 의무**와 책임 한도(US$500 또는 최근 12개월 결제액의 125% 중 큰 금액)를 정함. 권한 있는 사람이 동의해야 함. 내 나라에 적용되는 버전을 확인하세요 |
 
@@ -911,13 +934,14 @@ menu.ps1 (한글 메뉴 + 기능)
 - 추가 약관: "We use Interactions to evaluate, develop, and improve Google and Alphabet research, products, services and machine learning technologies." 이용 중의 상호작용 데이터를 Google과 Alphabet의 연구, 제품, 서비스, **머신러닝 기술**을 평가·개발·개선하는 데 씁니다.
 - 추가 약관: "Google employees and contractors may access, view, review and use Interactions." Google 직원과 계약자가 그 데이터를 볼 수 있습니다.
 - 수집 설정은 설정 화면에서 바꿀 수 있습니다. 다만 원문은 "Even when your Telemetry is toggled off, Google still uses your data to provide the service"라고 덧붙입니다. 추가 약관은 데이터 삭제를 원하면 `antigravity-support@google.com`으로 요청하라고 안내합니다.
+- 추가 약관은 일부 외부 AI 모델을 쓰려면 사용 기록 수집(텔레메트리)을 켜야 하고, 그 모델 제공 회사가 안전 목적으로 30일 보관한다고 안내합니다.
 - 회사에서 쓰거나 남의 개인정보를 다룬다면, 한국 개인정보 보호법 등 적용되는 법과 회사 규정을 **먼저** 확인하세요.
 
 ### 상표와 이름
 
 - Antigravity, Google, Gemini는 각 권리자의 상표입니다. Google은 Google LLC의 상표입니다.
 - 이 키트는 Google의 로고를 사용하지 않으며, 제휴·인증·승인·후원을 받지 않았습니다.
-- **알려진 쟁점:** Google의 [브랜드 안내](https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-talk-about-googles-brand/)는 "Don’t incorporate Google names or product names into the name of your brand, product, business"라고 하며, 상표 이름을 줄이거나 합치거나 하이픈으로 바꾸지 말라고도 합니다. 이 키트의 이름과 파일 이름에는 "Antigravity"가 들어 있습니다. **공개 배포나 상업적 이용 전에 이름 변경 여부를 검토해야 합니다.** "비공식"이라고 적는 것만으로 이 문제가 없어지지는 않습니다.
+- **알려진 쟁점:** Google의 [브랜드 안내](https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-talk-about-googles-brand/)는 "Don’t incorporate Google names or product names into the name of your brand, product, business"라고 하며, 상표 이름을 줄이거나 합치거나 하이픈으로 바꾸지 말라고도 합니다. 이 키트의 이름과 파일 이름에는 "Antigravity"가 들어 있습니다. **저장소가 이미 공개돼 있으므로 지금도 해당되는 쟁점이며, 상업적 이용이나 정식판 배포 전에 이름 변경 여부를 검토해야 합니다.** "비공식"이라고 적는 것만으로 이 문제가 없어지지는 않습니다.
 
 ### 면책
 
