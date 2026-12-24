@@ -83,6 +83,7 @@ public static class FakeAgy {
     static string Side(string n) { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, n); }
     static string Read(string n, string d) { return File.Exists(Side(n)) ? File.ReadAllText(Side(n)).Trim() : d; }
     public static int Main(string[] a) {
+        if (File.Exists(Side("sleep.txt"))) System.Threading.Thread.Sleep(30000);
         if (a.Length == 1 && a[0] == "--version") {
             Console.WriteLine(Read("version.txt", "1.5.19"));
             return int.Parse(Read("exit.txt", "0"));
@@ -96,6 +97,22 @@ public static class FakeAgy {
         }
         if (a.Length == 1 && a[0] == "--help" && File.Exists(Side("help-stderr.txt")))
             Console.Error.Write(File.ReadAllText(Side("help-stderr.txt")));
+        // Probes are answered here and not logged: they are not actions the user chose.
+        // Without supports.txt this behaves like an older agy that has no login or usage command.
+        if (a.Length == 2 && a[0] == "help") {
+            if (Array.IndexOf(Read("supports.txt", "").Split(','), a[1]) < 0) {
+                Console.Error.WriteLine("Error: unknown subcommand: " + a[1]);
+                return 1;
+            }
+            Console.Error.WriteLine("Usage: agy.exe " + a[1] + " [flags]\n  --status  Check current authentication status");
+            return 0;
+        }
+        if (a.Length == 2 && a[0] == "login" && a[1] == "--status") {
+            Console.WriteLine("Signed in as someone@example.com (Google OAuth).");
+            return int.Parse(Read("status-exit.txt", "1"));
+        }
+        if (a.Length > 0 && a[0] == "login" && File.Exists(Side("login-ok.txt"))) File.WriteAllText(Side("status-exit.txt"), "0");
+        if (a.Length == 1 && a[0] == "logout") { if (File.Exists(Side("logout-fail.txt"))) return 1; File.WriteAllText(Side("status-exit.txt"), "1"); }
         var sb = new StringBuilder();
         foreach (var x in a) sb.Append(x).Append('\n');
         sb.Append("--END--\n");

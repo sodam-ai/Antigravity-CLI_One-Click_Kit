@@ -45,6 +45,6 @@ It 'alias scan reads only profile files and flags a BOM-less UTF-16 file' {
 It 'READMEs tell people to take the release ZIP and check its hash' {
     foreach ($n in 'README.md', 'README.en.md') {
         $t = [IO.File]::ReadAllText((Join-Path $script:TestRepo $n), [Text.Encoding]::UTF8)
-        Assert-True ($t.Contains('.sha256') -and $t.Contains('Antigravity-CLI-One-Click_Kit-0.9.0.zip')) $n
+        Assert-True ($t.Contains('.sha256') -and $t.Contains('Antigravity-CLI-One-Click_Kit-0.10.0.zip')) $n
     }
 }

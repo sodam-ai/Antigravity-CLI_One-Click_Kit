@@ -64,7 +64,7 @@ It 'raw help printed to standard error is shown in full with notes' {
     $out = Get-Console { $null = Invoke-KitAdvanced -Ctx $c }
     Assert-True $out.Contains('--unknown-flag')
     Assert-True $out.Contains('→')
-    Assert-True $out.Contains('1.5.19 기준')
+    Assert-True $out.Contains('1.6.4 기준')
 }
 It 'raw help that cannot be read gives a Korean explanation' {
     $c = New-GuideContext -Answers 'H', 'y', ''

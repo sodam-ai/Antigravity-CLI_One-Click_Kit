@@ -16,6 +16,34 @@ It 'READMEs say unofficial and list what is unverified' {
     $en = Read-Doc1 $docEn
     foreach ($w in 'nofficial', 'ot verified', 'real install', 'real uninstall', 'sign-in', 'sign-out', 'update', 'other Windows versions') { Assert-True $en.Contains($w) "en lacks $w" }
 }
+It 'korean and english readmes have the same shape' {
+    $shape = {
+        param($t)
+        $h = [regex]::Matches($t, '(?m)^#{2,3} ').Count
+        $rows = [regex]::Matches($t, '(?m)^\|').Count
+        $folds = [regex]::Matches($t, '(?m)^<details>').Count
+        $code = [regex]::Matches($t, '(?m)^```').Count
+        $anchors = (@([regex]::Matches($t, '<a id="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ',')
+        "headings=$h rows=$rows folds=$folds fences=$code anchors=$anchors"
+    }
+    Assert-Equal (& $shape (Read-Doc1 $docKo)) (& $shape (Read-Doc1 $docEn))
+}
+It 'readmes carry every required section' {
+    $t = Read-Doc1 $docKo
+    foreach ($w in '## 목차', '사전 준비물', '필요 프로그램', '다운로드 방법', '설치 방법', '빠른 시작', '실행 방법', '사용 방법', '작동 방법', '명령어', '업데이트 내용 요약', '파일과 문서 위치', '워크플로우', '아키텍처', '보안과 데이터 흐름', '문제와 오류 대처', '자주 묻는 질문', '법률', '저작권', '라이선스', '상업적 이용') {
+        Assert-True $t.Contains($w) "ko lacks $w"
+    }
+}
+It 'readmes state the licence and commercial limits from the official pages' {
+    foreach ($n in 'README.md', 'README.en.md') {
+        $t = Read-Doc1 (Join-Path $script:TestRepo $n)
+        foreach ($w in 'through its supported interfaces', 'directly within third-party software', 'Violations may result in suspension', 'unavailable to users under 18', 'research, products, services and machine learning technologies','develop machine learning models', 'https://policies.google.com/terms', 'https://antigravity.google/docs/faq/', '2026-12-25') {
+            Assert-True $t.Contains($w) "$n lacks $w"
+        }
+        # Sentences no longer on the official pages must not be quoted as current terms.
+        foreach ($w in 'is a breach of this Agreement', 'is not supported under consumer plans') { Assert-True (-not $t.Contains($w)) "$n still quotes $w" }
+    }
+}
 It 'relative links point to existing files' {
     foreach ($p in $docKo, $docEn) {
         foreach ($m in [regex]::Matches((Read-Doc1 $p), '\]\((?!https?:|#)([^)#]+)')) {
